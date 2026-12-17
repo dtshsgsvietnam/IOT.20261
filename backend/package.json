@@ -1,0 +1,16 @@
+{
+  "name": "smart-parking-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file=../.env src/server.js",
+    "seed": "node --env-file=../.env src/seed.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "pg": "^8.16.0"
+  },
+  "engines": { "node": ">=20" }
+}
