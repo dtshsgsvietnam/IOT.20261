@@ -1,0 +1,100 @@
+# Wokwi scenario: 5 main cases, run in one session.
+# Switch "value" 1 = right = car present, 0 = no car.
+# rfid "card" 0 = Blue Card (uid 3A:AB:26:35, allowed), 3 = Red Card (AA:BB:CC:DD, unknown).
+# NVS starts empty in Wokwi, so the card starts "outside".
+name: 'Smart parking: main cases'
+version: 1
+author: 'firmware'
+steps:
+  - wait-serial: 'Lenh: s = trang thai'
+
+  # ---------- Case 1: entry, valid card ----------
+  - set-control: { part-id: ir_cong_vao, name: value, value: 1 }
+  - wait-serial: 'IR cong vao: PHAT HIEN XE'
+  - set-control: { part-id: rfid, name: card, value: 0 }
+  - set-control: { part-id: rfid, name: tagPresent, value: 1 }
+  - wait-serial: 'CONG VAO: MO'
+  - set-control: { part-id: rfid, name: tagPresent, value: 0 }
+  - delay: 1000ms
+  - set-control: { part-id: ir_cong_vao, name: value, value: 0 }
+  - wait-serial: 'CONG VAO: XE DA DI QUA (3A AB 26 35) -> xe trong bai: 1/3'
+  - wait-serial: 'CONG VAO: DONG'
+  - delay: 1000ms
+
+  # ---------- Case 2: entry again while the card is inside ----------
+  - set-control: { part-id: ir_cong_vao, name: value, value: 1 }
+  - wait-serial: 'IR cong vao: PHAT HIEN XE'
+  - set-control: { part-id: rfid, name: tagPresent, value: 1 }
+  - wait-serial: 'Tu choi: the nay dang o TRONG bai'
+  - set-control: { part-id: rfid, name: tagPresent, value: 0 }
+  - set-control: { part-id: ir_cong_vao, name: value, value: 0 }
+  - wait-serial: 'IR cong vao: HET XE'
+  - delay: 500ms
+
+  # ---------- Case 3: exit, valid card ----------
+  - set-control: { part-id: ir_cong_ra, name: value, value: 1 }
+  - wait-serial: 'IR cong ra: PHAT HIEN XE'
+  - set-control: { part-id: rfid, name: tagPresent, value: 1 }
+  - wait-serial: 'CONG RA: MO'
+  - set-control: { part-id: rfid, name: tagPresent, value: 0 }
+  - delay: 1000ms
+  - set-control: { part-id: ir_cong_ra, name: value, value: 0 }
+  - wait-serial: 'CONG RA: XE DA DI QUA (3A AB 26 35) -> xe trong bai: 0/3'
+  - wait-serial: 'CONG RA: DONG'
+  - delay: 1000ms
+
+  # ---------- Case 4: unknown card at the entry ----------
+  - set-control: { part-id: ir_cong_vao, name: value, value: 1 }
+  - wait-serial: 'IR cong vao: PHAT HIEN XE'
+  - set-control: { part-id: rfid, name: card, value: 3 }
+  - set-control: { part-id: rfid, name: tagPresent, value: 1 }
+  - wait-serial: 'UID THE: AA BB CC DD'
+  - wait-serial: '-> THE KHONG HOP LE'
+  - set-control: { part-id: rfid, name: tagPresent, value: 0 }
+  - delay: 2000ms
+  # Gate must still be closed
+  - write-serial: 's'
+  - wait-serial: 'Cong vao: DONG'
+  - set-control: { part-id: ir_cong_vao, name: value, value: 0 }
+  - wait-serial: 'IR cong vao: HET XE'
+  - delay: 500ms
+
+  # ---------- Case 5: lot full ----------
+  # Fill the lot with 3 no-card cars through manual open ('v').
+  - write-serial: 'v'
+  - wait-serial: 'CONG VAO: MO'
+  - delay: 1000ms
+  - set-control: { part-id: ir_cong_vao, name: value, value: 1 }
+  - wait-serial: 'IR cong vao: PHAT HIEN XE'
+  - set-control: { part-id: ir_cong_vao, name: value, value: 0 }
+  - wait-serial: 'XE DA DI QUA (khong the) -> xe trong bai: 1/3'
+  - wait-serial: 'CONG VAO: DONG'
+  - delay: 1000ms
+
+  - write-serial: 'v'
+  - wait-serial: 'CONG VAO: MO'
+  - delay: 1000ms
+  - set-control: { part-id: ir_cong_vao, name: value, value: 1 }
+  - wait-serial: 'IR cong vao: PHAT HIEN XE'
+  - set-control: { part-id: ir_cong_vao, name: value, value: 0 }
+  - wait-serial: 'XE DA DI QUA (khong the) -> xe trong bai: 2/3'
+  - wait-serial: 'CONG VAO: DONG'
+  - delay: 1000ms
+
+  - write-serial: 'v'
+  - wait-serial: 'CONG VAO: MO'
+  - delay: 1000ms
+  - set-control: { part-id: ir_cong_vao, name: value, value: 1 }
+  - wait-serial: 'IR cong vao: PHAT HIEN XE'
+  - set-control: { part-id: ir_cong_vao, name: value, value: 0 }
+  - wait-serial: 'XE DA DI QUA (khong the) -> xe trong bai: 3/3'
+  - wait-serial: 'CONG VAO: DONG'
+  - delay: 1000ms
+
+  # Now a valid card (currently outside) arrives at the entry.
+  - set-control: { part-id: ir_cong_vao, name: value, value: 1 }
+  - wait-serial: 'Bai xe da day -> moi xe cho'
+  - set-control: { part-id: rfid, name: card, value: 0 }
+  - set-control: { part-id: rfid, name: tagPresent, value: 1 }
+  - wait-serial: 'Tu choi: bai xe da day'
+  - set-control: { part-id: rfid, name: tagPresent, value: 0 }

@@ -1,24 +1,19 @@
-/*
- * Configuration template for parking_node.
- *
- * Usage: copy this file to config.h and fill in real values.
- * config.h is gitignored because it contains the Wi-Fi password.
- */
-
 #pragma once
+// Copy this file to config.h (same folder as parking_node.ino) and fill in your values.
+// DO NOT push config.h to GitHub: it contains the WiFi password.
 
-// Wi-Fi: ESP32 only supports 2.4 GHz networks.
-#define WIFI_SSID      "your-wifi-name"
-#define WIFI_PASSWORD  "your-wifi-password"
+// ----- Real network (real ESP32 + Mosquitto on the laptop) -----
+#define WIFI_SSID          "TenWiFi"        // set to "" to turn WiFi/MQTT off, run LCD + barriers only
+#define WIFI_PASSWORD      "MatKhauWiFi"    // WiFi must be 2.4 GHz
+#define MQTT_BROKER        "192.168.1.10"   // LAN IP of the laptop running Mosquitto (NOT "localhost")
+#define MQTT_PORT          1883
+#define MQTT_USER          ""               // leave "" if the broker allows anonymous clients
+#define MQTT_PASSWORD      ""
+#define DEVICE_ID          "esp32-01"
+#define MQTT_TOPIC_PREFIX  "parking"        // root topic, keep it as in docs/mqtt-topics.md
 
-// MQTT broker: must be the laptop's LAN IP (e.g. 192.168.1.10),
-// NOT localhost / 127.0.0.1 - those point to the ESP32 itself.
-#define MQTT_BROKER    "192.168.1.10"
-#define MQTT_PORT      1883
-
-// Leave both empty if Mosquitto runs with allow_anonymous true.
-#define MQTT_USER      ""
-#define MQTT_PASSWORD  ""
-
-// Unique device ID: used as MQTT client ID and in every payload.
-#define DEVICE_ID      "esp32-01"
+// ----- Wokwi (replace the lines above with these values) -----
+// #define WIFI_SSID          "Wokwi-GUEST"
+// #define WIFI_PASSWORD      ""
+// #define MQTT_BROKER        "broker.hivemq.com"
+// #define MQTT_TOPIC_PREFIX  "nhomX/parking"   // use your own prefix so it does not mix with other users

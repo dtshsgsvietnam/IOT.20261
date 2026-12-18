@@ -1,0 +1,4 @@
+[wokwi]
+version = 1
+firmware = '../parking_node/build/parking_node.ino.merged.bin'
+elf = '../parking_node/build/parking_node.ino.elf'
