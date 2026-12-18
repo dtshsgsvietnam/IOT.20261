@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "author": "Smart Parking",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+
+    { "type": "wokwi-lcd1602", "id": "lcd", "top": -230, "left": -40, "attrs": { "pins": "i2c" } },
+
+    { "type": "wokwi-slide-switch", "id": "ir_cong_vao", "top": -20, "left": -260, "attrs": { "bounce": "0" } },
+    { "type": "wokwi-slide-switch", "id": "ir_cong_ra",  "top": 40,  "left": -260, "attrs": { "bounce": "0" } },
+    { "type": "wokwi-slide-switch", "id": "ir_slot1",    "top": 100, "left": -260, "attrs": { "bounce": "0" } },
+    { "type": "wokwi-slide-switch", "id": "ir_slot2",    "top": 160, "left": -260, "attrs": { "bounce": "0" } },
+    { "type": "wokwi-slide-switch", "id": "ir_slot3",    "top": 220, "left": -260, "attrs": { "bounce": "0" } },
+
+    { "type": "wokwi-servo", "id": "servo_vao", "top": -60, "left": 260, "attrs": {} },
+    { "type": "wokwi-servo", "id": "servo_ra",  "top": 70,  "left": 260, "attrs": {} },
+
+    { "type": "board-mfrc522", "id": "rfid", "top": 220, "left": 240, "attrs": { "uid": "3A:AB:26:35" } }
+  ],
+  "connections": [
+    [ "esp:TX0", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX0", "$serialMonitor:TX", "", [] ],
+
+    [ "lcd:GND", "esp:GND.2", "black", [] ],
+    [ "lcd:VCC", "esp:VIN", "red", [] ],
+    [ "lcd:SDA", "esp:D21", "blue", [] ],
+    [ "lcd:SCL", "esp:D22", "purple", [] ],
+
+    [ "ir_cong_vao:2", "esp:D32", "green", [] ],
+    [ "ir_cong_vao:1", "esp:3V3", "red", [] ],
+    [ "ir_cong_vao:3", "esp:GND.1", "black", [] ],
+
+    [ "ir_cong_ra:2", "esp:D33", "green", [] ],
+    [ "ir_cong_ra:1", "esp:3V3", "red", [] ],
+    [ "ir_cong_ra:3", "esp:GND.1", "black", [] ],
+
+    [ "ir_slot1:2", "esp:D34", "green", [] ],
+    [ "ir_slot1:1", "esp:3V3", "red", [] ],
+    [ "ir_slot1:3", "esp:GND.1", "black", [] ],
+
+    [ "ir_slot2:2", "esp:D35", "green", [] ],
+    [ "ir_slot2:1", "esp:3V3", "red", [] ],
+    [ "ir_slot2:3", "esp:GND.1", "black", [] ],
+
+    [ "ir_slot3:2", "esp:D27", "green", [] ],
+    [ "ir_slot3:1", "esp:3V3", "red", [] ],
+    [ "ir_slot3:3", "esp:GND.1", "black", [] ],
+
+    [ "servo_vao:PWM", "esp:D25", "orange", [] ],
+    [ "servo_vao:V+", "esp:VIN", "red", [] ],
+    [ "servo_vao:GND", "esp:GND.2", "black", [] ],
+
+    [ "servo_ra:PWM", "esp:D26", "orange", [] ],
+    [ "servo_ra:V+", "esp:VIN", "red", [] ],
+    [ "servo_ra:GND", "esp:GND.2", "black", [] ],
+
+    [ "rfid:SDA", "esp:D5", "yellow", [] ],
+    [ "rfid:SCK", "esp:D18", "white", [] ],
+    [ "rfid:MOSI", "esp:D23", "blue", [] ],
+    [ "rfid:MISO", "esp:D19", "green", [] ],
+    [ "rfid:RST", "esp:D4", "gray", [] ],
+    [ "rfid:3.3V", "esp:3V3", "red", [] ],
+    [ "rfid:GND", "esp:GND.2", "black", [] ]
+  ],
+  "dependencies": {}
+}
