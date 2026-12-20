@@ -1,6 +1,6 @@
 # Backend Smart Parking (phần Sơn)
 
-Backend MVP dùng Node.js, Express và PostgreSQL. Dữ liệu ban đầu gồm 3 ô đỗ, tài khoản admin và khách mẫu. API công khai chỉ trả trạng thái bãi; các API quản trị và cá nhân dùng Bearer token và kiểm tra role.
+Backend dùng Node.js, Express, PostgreSQL và MQTT client theo [hợp đồng MQTT](../docs/mqtt-topics.md). Dữ liệu ban đầu gồm 3 ô đỗ, tài khoản admin và khách mẫu. API công khai chỉ trả trạng thái bãi; các API quản trị và cá nhân dùng Bearer token và kiểm tra role.
 
 ## Chạy tại máy phát triển
 
@@ -17,12 +17,13 @@ Sửa `.env`: đặt `POSTGRES_PASSWORD` và mật khẩu trong `DATABASE_URL` g
 ```powershell
 docker compose --env-file .env -f infra/postgres/compose.yml up -d
 cd backend
-npm install
+npm ci
+npm run migrate
 npm run seed
 npm start
 ```
 
-Schema được PostgreSQL nạp khi volume mới được tạo. Nếu đã có volume cũ, chạy file `backend/sql/001_schema.sql` bằng `psql` trước khi seed. `npm run seed` giữ nguyên mật khẩu và dữ liệu đã có khi chạy lại; tài khoản mẫu là `admin` và `demo`, mật khẩu lấy từ `.env` khi tạo lần đầu. API mặc định ở `http://localhost:3000`; kiểm tra `GET /api/health`.
+Schema được PostgreSQL nạp khi volume mới được tạo. Với volume đã có từ bản backend cũ, `npm run migrate` thêm các bảng/cột MQTT mà không xóa dữ liệu cũ. Nếu volume chưa có schema 001, cần tạo volume mới hoặc nạp `backend/sql/001_schema.sql` trước. `npm run seed` giữ nguyên mật khẩu và dữ liệu đã có khi chạy lại; tài khoản mẫu là `admin` và `demo`, mật khẩu lấy từ `.env` khi tạo lần đầu. API mặc định ở `http://localhost:3000`; kiểm tra `GET /api/health`. Chạy Mosquitto theo [hướng dẫn broker](../infra/mosquitto/README.md). Đặt `MQTT_URL` và `MQTT_TOPIC_PREFIX` trong `.env` trùng broker và `MQTT_TOPIC_PREFIX` của firmware; nếu chưa có broker, đặt `MQTT_ENABLED=false` để chạy API riêng. Thẻ mẫu dùng UID `3A AB 26 35`, khớp `ALLOWED_UIDS` hiện tại của firmware.
 
 ## API MVP
 
@@ -32,9 +33,11 @@ Mọi body dùng JSON. Đăng nhập `POST /api/auth/login` với `{ "username":
 | --- | --- | --- | --- |
 | GET | `/api/parking` | Công khai | Tổng số, số ô free/occupied/unknown, số phiên đang hoạt động, trạng thái 3 ô |
 | GET | `/api/admin/parking` | Admin | Trạng thái bãi và 10 log quét thẻ mới nhất |
+| GET | `/api/admin/devices` | Admin | Online/offline, thời điểm nhận tin cuối và summary của từng thiết bị |
+| GET | `/api/admin/passages` | Admin | 100 lượt qua cổng gần nhất, gồm lượt không thẻ và kết quả ghép phiên |
 | PATCH | `/api/admin/slots/:number` | Admin | Cập nhật trạng thái ô mẫu: `{ "state": "free" }`, `occupied` hoặc `unknown` |
 | GET | `/api/admin/sessions` | Admin | Lịch sử; lọc `uid`, `from`, `to` (YYYY-MM-DD), `limit`, `offset` |
-| POST | `/api/admin/sessions/check-in` | Admin | Tạo lượt vào thủ công: `{ "uid": "DEMO-001" }` |
+| POST | `/api/admin/sessions/check-in` | Admin | Tạo lượt vào thủ công: `{ "uid": "3A AB 26 35" }` |
 | POST | `/api/admin/sessions/:id/check-out` | Admin | Kết thúc lượt thủ công |
 | GET | `/api/admin/customers` | Admin | Danh sách khách, tài khoản và thẻ |
 | POST | `/api/admin/customers` | Admin | Thêm `{ "fullName", "phone", "username", "uid", "password" }`; bỏ `password` để dùng `DEFAULT_CUSTOMER_PASSWORD` |
@@ -53,11 +56,19 @@ Ví dụ PowerShell:
 $login = Invoke-RestMethod -Uri http://localhost:3000/api/auth/login -Method Post -ContentType 'application/json' -Body '{"username":"admin","password":"YOUR_PASSWORD"}'
 $headers = @{ Authorization = "Bearer $($login.token)" }
 Invoke-RestMethod -Uri http://localhost:3000/api/admin/parking -Headers $headers
-Invoke-RestMethod -Uri http://localhost:3000/api/admin/sessions?uid=DEMO-001 -Headers $headers
+Invoke-RestMethod -Uri "http://localhost:3000/api/admin/sessions?uid=3A%20AB%2026%2035" -Headers $headers
 ```
 
-## Giới hạn của giai đoạn này
+## Luồng MQTT đã tích hợp
 
-Hai endpoint check-in/check-out là thao tác thủ công để ghép UI với dữ liệu mẫu; chúng chưa điều khiển barrier hay xác nhận xe đi qua cổng. Endpoint cập nhật ô là mock cho cảm biến. MQTT client, WebSocket, cảnh báo thiết bị, thanh toán và điều khiển barrier thuộc giai đoạn sau. Firmware hiện publish `parking/slot/{n}/state`, `parking/gate/{in|out}/event`, `parking/lot/summary` và `parking/device/{id}/status`; khi tích hợp MQTT, các bản tin cần được kiểm tra và ghi vào `parking_slots`/`slot_events` qua một consumer riêng. Bản tin gate IR hiện chỉ cho biết phát hiện xe, chưa chứa UID RFID, nên không thể tự tạo phiên gửi xe đúng khách chỉ từ bản tin đó.
+Backend subscribe `slot/+/state`, `access/event`, `access/passed`, `lot/summary`, `device/+/status` dưới `MQTT_TOPIC_PREFIX`. `access/event` chỉ thêm log quét thẻ (`reason` gồm `full`, `unknown_card`, `state_mismatch`...); phiên gửi xe chỉ mở/đóng khi nhận `access/passed` có UID. Lượt `passed` với UID rỗng được ghi vào `gate_passages`, không gán cho khách. Bản tin retained của ô/summary được xử lý lại an toàn; ô chỉ có lịch sử mới khi trạng thái đổi. JSON sai bị bỏ qua và ghi cảnh báo trong log backend.
+
+`GET /api/parking` dùng `lot/summary.free` và `inside` làm số chỗ/xe chính thức, vì cảm biến ô chỉ để hiển thị. Khi thiết bị mất kết nối hoặc quá 45 giây không có tin, số chỗ/xe hiện tại là `null` và ô của thiết bị được hiển thị `unknown`; `lastDeviceSeenAt`, `deviceStatus`, `countSource` giúp frontend giải thích trạng thái đó. Trước khi nhận summary MQTT, API dùng dữ liệu mẫu từ 3 ô. `trackedSessions` là số phiên trong DB, có thể lệch `inside` nếu sự kiện QoS 0 bị mất lúc thiết bị offline; lúc đó tin vào summary của firmware và kiểm tra `/api/admin/passages` để đối soát.
+
+Kiểm tra nhanh bằng `mosquitto_pub` theo [ví dụ trong hợp đồng](../docs/mqtt-topics.md#5-thử-bằng-dòng-lệnh). Publish `access/event` sẽ chỉ thêm log. Publish `access/passed` với UID `3A AB 26 35` và `gate:"in"` sẽ tạo phiên; `gate:"out"` sẽ đóng phiên. Trạng thái ô và summary được kiểm tra riêng vì `free` không tính từ IR ô.
+
+## Giới hạn hiện tại
+
+Hai endpoint check-in/check-out và endpoint sửa ô chỉ dành cho dữ liệu mẫu khi thiết bị MQTT đang offline; khi thiết bị online, API trả `409`. Chúng không gửi lệnh tới ESP32. Danh sách thẻ được firmware lưu cố định, nên tạo/khóa/đổi thẻ trên web chưa đổi quyền mở cổng. WebSocket, gửi lệnh xuống thiết bị, thanh toán và tự đối soát các sự kiện bị mất khi offline chưa triển khai. Frontend có thể polling REST API để thấy cập nhật MQTT.
 
 Trong demo nội bộ, PostgreSQL chỉ bind vào localhost. Khi triển khai ngoài máy phát triển, cần TLS cho HTTP/MQTT, broker có xác thực và cấu hình CORS theo domain thực tế.

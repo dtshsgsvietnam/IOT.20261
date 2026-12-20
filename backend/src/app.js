@@ -36,24 +36,48 @@ function role(expected) {
   return (req, _res, next) => req.user.role === expected ? next() : next(new HttpError(403, 'Forbidden'));
 }
 
+async function requireDemoMode(db) {
+  const { rows } = await db.query(`SELECT 1 FROM mqtt_devices
+    WHERE id = $1 AND status = 'online' AND last_seen_at >= now() - interval '45 seconds'`, [config.mqttDeviceId]);
+  if (rows.length) throw new HttpError(409, 'Manual changes are disabled while the MQTT device is online');
+}
+
 function normalizeUid(value) {
-  const uid = requiredString(value, 'uid', 64).toUpperCase();
-  if (!/^[A-Z0-9:-]+$/.test(uid)) throw new HttpError(400, 'Invalid uid');
+  const uid = requiredString(value, 'uid', 64).replace(/\s+/g, ' ').toUpperCase();
+  if (!/^[A-Z0-9: -]+$/.test(uid)) throw new HttpError(400, 'Invalid uid');
   return uid;
 }
 
 async function parkingStatus() {
-  const [slots, active] = await Promise.all([
-    pool.query('SELECT number, state, updated_at FROM parking_slots ORDER BY number'),
-    pool.query('SELECT count(*)::int AS count FROM parking_sessions WHERE checked_out_at IS NULL')
+  const [slots, active, device, summary] = await Promise.all([
+    pool.query(`SELECT p.number, p.state, p.device_id, p.updated_at,
+      d.status AS device_status, d.last_seen_at AS device_last_seen_at
+      FROM parking_slots p LEFT JOIN mqtt_devices d ON d.id = p.device_id ORDER BY p.number`),
+    pool.query('SELECT count(*)::int AS count FROM parking_sessions WHERE checked_out_at IS NULL'),
+    pool.query('SELECT id, status, last_seen_at, status_updated_at FROM mqtt_devices WHERE id = $1', [config.mqttDeviceId]),
+    pool.query('SELECT capacity, inside, free, is_full, updated_at FROM mqtt_lot_summaries WHERE device_id = $1', [config.mqttDeviceId])
   ]);
-  const states = slots.rows;
+  const deviceRow = device.rows[0] || null;
+  const isOnline = deviceRow?.status === 'online' && new Date(deviceRow.last_seen_at).getTime() >= Date.now() - 45_000;
+  const states = slots.rows.map(slot => ({
+    number: slot.number,
+    state: slot.device_id && !(slot.device_status === 'online' && new Date(slot.device_last_seen_at).getTime() >= Date.now() - 45_000)
+      ? 'unknown' : slot.state,
+    updated_at: slot.updated_at
+  }));
+  const live = summary.rows[0] || null;
+  const freeSlots = states.filter(slot => slot.state === 'free').length;
   return {
-    total: states.length,
-    free: states.filter(s => s.state === 'free').length,
-    occupied: states.filter(s => s.state === 'occupied').length,
-    unknown: states.filter(s => s.state === 'unknown').length,
-    activeVehicles: active.rows[0].count,
+    total: live?.capacity ?? states.length,
+    free: live ? (isOnline ? live.free : null) : freeSlots,
+    occupied: states.filter(slot => slot.state === 'occupied').length,
+    unknown: states.filter(slot => slot.state === 'unknown').length,
+    activeVehicles: live ? (isOnline ? live.inside : null) : active.rows[0].count,
+    trackedSessions: active.rows[0].count,
+    countSource: live ? 'mqtt-summary' : 'slot-demo',
+    deviceStatus: deviceRow ? (isOnline ? 'online' : 'offline') : 'not-seen',
+    lastDeviceSeenAt: deviceRow?.last_seen_at ?? null,
+    summaryUpdatedAt: live?.updated_at ?? null,
     slots: states
   };
 }
@@ -86,22 +110,37 @@ app.get('/api/auth/me', authenticate, (req, res) => res.json(req.user));
 app.get('/api/admin/parking', authenticate, role('admin'), asyncRoute(async (_req, res) => {
   const [parking, scans] = await Promise.all([
     parkingStatus(),
-    pool.query('SELECT id, uid, gate, outcome, scanned_at FROM card_scans ORDER BY scanned_at DESC, id DESC LIMIT 10')
+    pool.query('SELECT id, uid, gate, outcome, reason, device_id, scanned_at FROM card_scans ORDER BY scanned_at DESC, id DESC LIMIT 10')
   ]);
   res.json({ ...parking, recentScans: scans.rows });
 }));
 
-// Lets the MVP dashboard change sample slot data before MQTT is integrated.
+// Only for local demo data while no MQTT device is online.
 app.patch('/api/admin/slots/:number', authenticate, role('admin'), asyncRoute(async (req, res) => {
   const number = Number(req.params.number);
   const state = req.body?.state;
   if (![1, 2, 3].includes(number) || !['free', 'occupied', 'unknown'].includes(state)) throw new HttpError(400, 'Invalid slot or state');
   const slot = await transaction(async db => {
-    const { rows } = await db.query('UPDATE parking_slots SET state = $2, updated_at = now() WHERE number = $1 RETURNING number, state, updated_at', [number, state]);
+    await requireDemoMode(db);
+    const { rows } = await db.query('UPDATE parking_slots SET state = $2, device_id = NULL, updated_at = now() WHERE number = $1 RETURNING number, state, updated_at', [number, state]);
     await db.query('INSERT INTO slot_events(slot_number, state, source) VALUES ($1, $2, $3)', [number, state, 'manual']);
     return rows[0];
   });
   res.json(slot);
+}));
+
+app.get('/api/admin/devices', authenticate, role('admin'), asyncRoute(async (_req, res) => {
+  const { rows } = await pool.query(`SELECT d.id, CASE WHEN d.status = 'online' AND d.last_seen_at >= now() - interval '45 seconds' THEN 'online' ELSE 'offline' END AS status,
+    d.last_seen_at, d.status_updated_at,
+    s.capacity, s.inside, s.free, s.is_full, s.updated_at AS summary_updated_at
+    FROM mqtt_devices d LEFT JOIN mqtt_lot_summaries s ON s.device_id = d.id ORDER BY d.id`);
+  res.json({ items: rows });
+}));
+
+app.get('/api/admin/passages', authenticate, role('admin'), asyncRoute(async (_req, res) => {
+  const { rows } = await pool.query(`SELECT id, device_id, uid, gate, uptime, session_id, outcome, received_at
+    FROM gate_passages ORDER BY received_at DESC, id DESC LIMIT 100`);
+  res.json({ items: rows });
 }));
 
 app.get('/api/admin/sessions', authenticate, role('admin'), asyncRoute(async (req, res) => {
@@ -215,11 +254,12 @@ app.post('/api/customer/change-password', authenticate, role('customer'), asyncR
   res.sendStatus(204);
 }));
 
-// Manual MVP flow. RFID/barrier confirmation is a later integration step.
+// Manual demo flow; the firmware owns gate decisions while online.
 app.post('/api/admin/sessions/check-in', authenticate, role('admin'), asyncRoute(async (req, res) => {
   const uid = normalizeUid(req.body?.uid);
   const result = await transaction(async db => {
     await db.query('SELECT id FROM parking_control WHERE id = 1 FOR UPDATE');
+    await requireDemoMode(db);
     const card = await db.query('SELECT r.id, r.locked, c.id AS customer_id FROM rfid_cards r JOIN customers c ON c.id = r.customer_id WHERE r.uid = $1', [uid]);
     if (!card.rows.length || card.rows[0].locked) throw new HttpError(409, 'Unknown or locked card');
     const active = await db.query('SELECT id FROM parking_sessions WHERE card_id = $1 AND checked_out_at IS NULL', [card.rows[0].id]);
@@ -241,6 +281,7 @@ app.post('/api/admin/sessions/:id/check-out', authenticate, role('admin'), async
   const id = positiveId(req.params.id);
   const result = await transaction(async db => {
     await db.query('SELECT id FROM parking_control WHERE id = 1 FOR UPDATE');
+    await requireDemoMode(db);
     const { rows } = await db.query('UPDATE parking_sessions SET checked_out_at = now() WHERE id = $1 AND checked_out_at IS NULL RETURNING *', [id]);
     if (!rows.length) throw new HttpError(404, 'Active session not found');
     await db.query('INSERT INTO card_scans(uid, gate, outcome) VALUES ($1, $2, $3)', [rows[0].card_uid, 'out', 'accepted']);
