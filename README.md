@@ -1,5 +1,7 @@
 # Smart Parking – IoT-Based Smart Parking System
 
+Backend MVP (PostgreSQL, xác thực và REST API cho Admin/Khách hàng): xem [backend/README.md](backend/README.md) để chạy database, nạp dữ liệu mẫu và ghép frontend.
+
 ## 1. Giới thiệu
 
 **Smart Parking** là mô hình bãi đỗ xe thông minh ứng dụng IoT, hướng tới việc tự động hóa quá trình giám sát ô đỗ và quản lý xe vào/ra.
