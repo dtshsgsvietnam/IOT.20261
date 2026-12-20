@@ -21,7 +21,9 @@ const ERROR_MESSAGES_VI = {
   'Card not found': 'Không tìm thấy thẻ RFID của khách hàng này.',
   'Invalid slot or state': 'Số thứ tự ô đỗ (1–3) hoặc trạng thái không hợp lệ.',
   'Invalid uid':
-    'Định dạng mã UID không hợp lệ (backend hiện chấp nhận chữ in hoa, số, dấu "-" hoặc ":").',
+    'Định dạng mã UID không hợp lệ (chấp nhận chữ in hoa, số, dấu cách, "-" hoặc ":", VD: 3A AB 26 35).',
+  'Manual changes are disabled while the MQTT device is online':
+    'Thiết bị ESP32 đang online — tạm khóa thao tác thủ công để tránh lệch dữ liệu với phần cứng.',
   'from must be before to': 'Ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc.',
 };
 
@@ -194,8 +196,10 @@ export const api = {
   logout: () => request('/auth/logout', { method: 'POST' }),
   me: () => request('/auth/me'),
 
-  // Admin — MVP
+  // Admin — MVP & MQTT
   adminParking: () => request('/admin/parking'),
+  adminDevices: () => request('/admin/devices'),
+  adminPassages: () => request('/admin/passages'),
   updateSlot: (number, state) =>
     request(`/admin/slots/${number}`, { method: 'PATCH', body: { state } }),
   adminSessions: (params) => request(`/admin/sessions${buildQuery(params)}`),

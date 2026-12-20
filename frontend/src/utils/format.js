@@ -85,15 +85,31 @@ export function getScanOutcomeMeta(outcome, reason) {
 
 /**
  * Tính số chỗ còn nhận thêm dựa trên ràng buộc docs/mqtt-topics.md mục 3.4:
- * Số chỗ còn nhận thêm = capacity (total) - số xe đang trong bãi (activeVehicles / inside),
- * tách biệt với số ô cảm biến IR đang báo trống (free).
+ * - Khi đang dùng dữ liệu MQTT (`countSource === 'mqtt-summary'`), dùng trực tiếp `free`
+ *   từ `lot/summary` (trả về `null` nếu thiết bị đang offline / quá hạn heartbeat).
+ * - Khi ở chế độ mẫu, tính `total - activeVehicles`.
  */
 export function computeAvailableEntries(parking) {
-  if (!parking) return 0;
+  if (!parking) return null;
+  if (parking.countSource === 'mqtt-summary') {
+    return typeof parking.free === 'number' ? parking.free : null;
+  }
   if (typeof parking.inside === 'number' && typeof parking.capacity === 'number') {
     return Math.max(0, parking.capacity - parking.inside);
   }
+  if (typeof parking.activeVehicles !== 'number') return null;
   const total = Number(parking.total ?? 3);
-  const inside = Number(parking.activeVehicles ?? 0);
-  return Math.max(0, total - inside);
+  return Math.max(0, total - parking.activeVehicles);
+}
+
+/**
+ * Đếm số ô đỗ đang báo trạng thái `free` từ cảm biến IR, tách biệt với
+ * `parking.free` (số chỗ còn nhận theo `lot/summary` khi MQTT hoạt động).
+ */
+export function countFreeSlots(parking) {
+  if (!parking) return null;
+  if (Array.isArray(parking.slots)) {
+    return parking.slots.filter((slot) => slot.state === 'free').length;
+  }
+  return typeof parking.free === 'number' ? parking.free : null;
 }
