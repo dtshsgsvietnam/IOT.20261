@@ -1,6 +1,6 @@
 # Smart Parking – IoT-Based Smart Parking System
 
-Backend MVP (PostgreSQL, xác thực và REST API cho Admin/Khách hàng): xem [backend/README.md](backend/README.md) để chạy database, nạp dữ liệu mẫu và ghép frontend.
+> **Tài liệu nhanh:** [Hướng dẫn chạy toàn hệ thống](#11-hướng-dẫn-cài-đặt-và-chạy-thử-toàn-hệ-thống) · [Backend](backend/README.md) · [Frontend](frontend/README.md) · [Hợp đồng MQTT](docs/mqtt-topics.md) · [Mosquitto Broker](infra/mosquitto/README.md)
 
 ## 1. Giới thiệu
 
@@ -296,3 +296,179 @@ Các bước tiếp theo:
 5. Xây dựng backend.
 6. Xây dựng giao diện web.
 7. Tích hợp và kiểm thử toàn hệ thống.
+
+---
+
+## 11. Hướng dẫn cài đặt và chạy thử toàn hệ thống
+
+### 11.1. Yêu cầu môi trường
+
+- **Node.js 20.12+** (khuyến nghị Node 22/24) và `npm`.
+- **Docker Desktop** (để chạy PostgreSQL, và có thể dùng chạy Mosquitto nếu chưa cài sẵn).
+- **Eclipse Mosquitto 2.x** (cài trực tiếp trên máy hoặc chạy bằng Docker).
+- **Arduino IDE** (chỉ cần khi nạp firmware lên ESP32 thật).
+
+---
+
+### 11.2. Chạy Server, Database, Broker và Web (Windows PowerShell)
+
+Thực hiện lần lượt từ thư mục gốc repository:
+
+#### Bước 1: Tạo file cấu hình `.env`
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Mở `.env` và sửa toàn bộ mật khẩu mẫu (tối thiểu **8 ký tự**; giữ `POSTGRES_PASSWORD` khớp với mật khẩu trong `DATABASE_URL`):
+
+```env
+POSTGRES_PASSWORD=your-db-password
+POSTGRES_PORT=5432
+DATABASE_URL=postgresql://parking:your-db-password@localhost:5432/smart_parking
+PORT=3000
+CORS_ORIGIN=http://localhost:5173
+TOKEN_HOURS=12
+SEED_ADMIN_PASSWORD=your-admin-password
+SEED_CUSTOMER_PASSWORD=your-customer-password
+DEFAULT_CUSTOMER_PASSWORD=your-temp-password
+
+MQTT_ENABLED=true
+MQTT_URL=mqtt://127.0.0.1:1883
+MQTT_TOPIC_PREFIX=parking
+MQTT_DEVICE_ID=esp32-01
+MQTT_USER=
+MQTT_PASSWORD=
+```
+
+*(Nếu chỉ muốn chạy thử Web + DB mà chưa cần MQTT, đặt `MQTT_ENABLED=false` và bỏ qua Bước 3.)*
+
+#### Bước 2: Chạy PostgreSQL
+
+Mở **Docker Desktop**, sau đó chạy:
+
+```powershell
+docker compose --env-file .env -f infra/postgres/compose.yml up -d
+```
+
+Kiểm tra `docker ps` thấy container PostgreSQL ở trạng thái `(healthy)`.
+
+#### Bước 3: Chạy Mosquitto Broker (Terminal 1 — giữ cửa sổ mở)
+
+- **Cách A (dùng Mosquitto cài trên máy):** thay `<PATH_TO_MOSQUITTO>` bằng thư mục cài đặt trên máy bạn (ví dụ `C:\Program Files\mosquitto` hoặc `D:\mosquitto`):
+
+  ```powershell
+  <PATH_TO_MOSQUITTO>\mosquitto.exe -c infra\mosquitto\mosquitto.conf -v
+  ```
+
+  *(Lưu ý: không nháy đúp `mosquitto.exe` trực tiếp vì cần truyền `-c infra\mosquitto\mosquitto.conf`. Nếu báo trùng cổng `1883`, mở PowerShell **Run as Administrator** chạy `net stop mosquitto` rồi chạy lại.)*
+
+- **Cách B (chạy bằng Docker nếu máy chưa cài Mosquitto):**
+
+  ```powershell
+  docker run -d --name sp-mosquitto -p 1883:1883 -v "${PWD}\infra\mosquitto\mosquitto.conf:/mosquitto/config/mosquitto.conf:ro" eclipse-mosquitto:2
+  ```
+
+#### Bước 4: Cài đặt và chạy Backend (Terminal 2 — giữ cửa sổ mở)
+
+```powershell
+cd backend
+npm ci
+npm run migrate
+npm run seed
+npm test
+npm start
+```
+
+Thành công khi thấy `Smart Parking API listening on 3000` (và `[MQTT] subscribed: ...` nếu bật MQTT). Kiểm tra nhanh tại `http://localhost:3000/api/health` → trả `{"status":"ok"}`.
+
+#### Bước 5: Cài đặt và chạy Frontend (Terminal 3 — giữ cửa sổ mở)
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Mở trình duyệt tại **`http://localhost:5173`**:
+
+- **Tài khoản Admin:** `admin` / mật khẩu `SEED_ADMIN_PASSWORD` trong `.env`.
+- **Tài khoản Khách hàng mẫu:** `demo` / mật khẩu `SEED_CUSTOMER_PASSWORD` trong `.env` *(gắn sẵn thẻ RFID mẫu `3A AB 26 35`)*.
+
+*(Lưu ý: `npm run seed` chỉ đặt mật khẩu khi tạo tài khoản lần đầu; chạy lại `seed` sẽ không ghi đè mật khẩu cũ.)*
+
+---
+
+### 11.3. Kiểm thử nhanh luồng MQTT (không cần phần cứng)
+
+Mở Terminal 4 và gửi bản tin giả lập ESP32 (thay `mosquitto_pub.exe` bằng `docker exec sp-mosquitto mosquitto_pub` nếu chạy Mosquitto bằng Docker):
+
+```powershell
+# Giả lập ESP32 online, ô 1 có xe, thẻ 3A AB 26 35 đi vào bãi
+mosquitto_pub -h 127.0.0.1 -r -t "parking/device/esp32-01/status" -m "online"
+mosquitto_pub -h 127.0.0.1 -r -t "parking/slot/1/state" -m '{\"slot\":1,\"state\":\"occupied\",\"device\":\"esp32-01\",\"uptime\":10}'
+mosquitto_pub -h 127.0.0.1 -r -t "parking/slot/2/state" -m '{\"slot\":2,\"state\":\"free\",\"device\":\"esp32-01\",\"uptime\":10}'
+mosquitto_pub -h 127.0.0.1 -r -t "parking/slot/3/state" -m '{\"slot\":3,\"state\":\"free\",\"device\":\"esp32-01\",\"uptime\":10}'
+mosquitto_pub -h 127.0.0.1 -t "parking/access/event" -m '{\"uid\":\"3A AB 26 35\",\"gate\":\"in\",\"result\":\"granted\",\"reason\":\"ok\",\"device\":\"esp32-01\",\"uptime\":11}'
+mosquitto_pub -h 127.0.0.1 -t "parking/access/passed" -m '{\"uid\":\"3A AB 26 35\",\"gate\":\"in\",\"device\":\"esp32-01\",\"uptime\":14}'
+mosquitto_pub -h 127.0.0.1 -r -t "parking/lot/summary" -m '{\"capacity\":3,\"inside\":1,\"free\":2,\"full\":false,\"device\":\"esp32-01\",\"uptime\":14}'
+```
+
+Kiểm tra trên web (tự cập nhật sau tối đa 8 giây hoặc bấm **Làm mới**):
+- Trang **Trạng thái bãi đỗ**: badge chuyển `● ESP32 Online (MQTT)`, còn nhận `2 / 3`, ô 1 đỏ, ô 2–3 xanh, log quét thẻ có `3A AB 26 35`.
+- Trang **Trạng thái phần cứng**: `esp32-01` hiển thị `● ONLINE` kèm summary `1/3`.
+- Trang **Lịch sử ra/vào**: mở phiên mới cho thẻ `3A AB 26 35`.
+
+Giả lập **ESP32 mất kết nối (Last Will)**:
+
+```powershell
+mosquitto_pub -h 127.0.0.1 -r -t "parking/device/esp32-01/status" -m "offline"
+```
+
+→ Web hiện cảnh báo `OFFLINE`, 3 ô chuyển `UNKNOWN`, số chỗ trống còn nhận hiện `—`.
+
+---
+
+### 11.4. Kiểm thử trên phần cứng ESP32 thật
+
+1. **Lấy IP LAN của máy chạy Mosquitto & mở Firewall cổng `1883`:**
+   - Chạy `ipconfig` để lấy `IPv4 Address` Wi-Fi của laptop (ví dụ `192.168.1.10`; **không** dùng `localhost` hay `127.0.0.1` cho ESP32).
+   - Mở Windows Firewall cho cổng TCP `1883` (PowerShell **Run as Administrator**, chạy 1 lần):
+
+     ```powershell
+     New-NetFirewallRule -DisplayName "Mosquitto MQTT 1883" -Direction Inbound -Protocol TCP -LocalPort 1883 -Action Allow
+     ```
+
+2. **Tạo file cấu hình `firmware/parking_node/config.h`:**
+
+   ```powershell
+   Copy-Item firmware\parking_node\config.example.h firmware\parking_node\config.h
+   ```
+
+   Mở `firmware/parking_node/config.h` điền `WIFI_SSID` / `WIFI_PASSWORD` (**bắt buộc Wi-Fi 2.4 GHz**, cùng mạng LAN với laptop) và `MQTT_BROKER` bằng IP LAN vừa lấy. Giữ nguyên `MQTT_PORT 1883`, `DEVICE_ID "esp32-01"`, `MQTT_TOPIC_PREFIX "parking"`. *(File `config.h` đã được gitignore.)*
+
+3. **Cài thư viện & nạp firmware (Arduino IDE):**
+   - Board: **ESP32 Dev Module**; Serial Monitor: **115200 baud** (`Newline`).
+   - Cài 4 thư viện: `ESP32Servo`, `LiquidCrystal I2C` (Frank de Brabander), `MFRC522` (GithubCommunity/miguelbalboa — **không** dùng `MFRC522v2`), `PubSubClient`.
+   - Mở `firmware/parking_node/parking_node.ino` và Upload. *(Lưu ý đấu dây: **RC522 cấp nguồn 3.3V, không cắm 5V**; sơ đồ chân nằm ở đầu file `.ino`.)*
+
+4. **Khớp UID thẻ RFID thật:**
+   - Quẹt thẻ lên RC522, đọc UID trên Serial Monitor (dạng `3A AB 26 35`), cập nhật vào `ALLOWED_UIDS[]` trong `firmware/parking_node/parking_node.ino` (hoặc dùng lệnh `a` trên Serial để thêm thẻ tạm 15 giây) và cập nhật cùng UID đó cho khách hàng trên web Admin → **Khách hàng**.
+
+5. **Kiểm thử thực tế:**
+   - Che cảm biến IR ô đỗ liên tục **> 2 giây** → ô trên web đổi `Có xe`; bỏ ra > 2 giây → đổi `Trống`.
+   - Che IR cổng vào + quẹt thẻ hợp lệ → barie mở → bỏ che IR cổng vào → barie tự đóng sau 1.5s và web mở phiên mới.
+   - Che IR cổng ra + quẹt lại thẻ → barie mở → bỏ che IR cổng ra → web đóng phiên.
+   - Rút nguồn ESP32 → sau ~22 giây broker tự phát `offline` (Last Will) → web báo mất kết nối và chuyển 3 ô sang `UNKNOWN`.
+   - Các lệnh nhanh trên Serial Monitor: `s` (xem trạng thái), `l` (xem danh sách thẻ), `x` (reset toàn bộ thẻ về ngoài bãi), `v` / `r` (mở tay cổng vào / ra), `a` (thêm thẻ tạm).
+
+---
+
+### 11.5. Dừng hệ thống
+
+- Nhấn `Ctrl + C` ở các cửa sổ đang chạy Mosquitto, Backend và Frontend.
+- Dừng container PostgreSQL (giữ lại dữ liệu):
+
+  ```powershell
+  docker compose --env-file .env -f infra/postgres/compose.yml stop
+  ```
