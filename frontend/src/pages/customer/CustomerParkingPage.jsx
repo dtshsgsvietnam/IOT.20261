@@ -3,6 +3,7 @@ import { api } from '../../api/client';
 import ParkingMap from '../../components/ParkingMap';
 import {
   computeAvailableEntries,
+  countFreeSlots,
   formatDateTime,
   formatDuration,
 } from '../../utils/format';
@@ -45,7 +46,10 @@ export default function CustomerParkingPage() {
   }, [autoRefresh, fetchParking]);
 
   const available = computeAvailableEntries(data);
+  const freeSlots = countFreeSlots(data);
   const total = data?.total ?? 3;
+  const deviceOffline = data?.deviceStatus === 'offline';
+  const isFull = available !== null && available <= 0;
   const isInside = data?.myVehicle === 'inside';
 
   return (
@@ -80,6 +84,13 @@ export default function CustomerParkingPage() {
 
       {error && <div className="notice-banner notice-danger">{error}</div>}
 
+      {data && deviceOffline && (
+        <div className="notice-banner notice-warning">
+          <strong>Thiết bị bãi xe đang mất kết nối:</strong> Số chỗ trống và trạng thái các ô đỗ
+          tạm thời chưa cập nhật được theo thời gian thực.
+        </div>
+      )}
+
       {/* Trạng thái xe của chính khách hàng */}
       <section
         className={`vehicle-banner ${
@@ -106,7 +117,9 @@ export default function CustomerParkingPage() {
           )}
           {!isInside && data && (
             <div className="vehicle-banner-meta">
-              {available > 0
+              {available === null
+                ? 'Thiết bị cảm biến đang ngoại tuyến — tạm thời chưa xác định được số chỗ trống.'
+                : available > 0
                 ? `Bãi hiện còn nhận ${available} xe. Bạn có thể quẹt thẻ RFID tại cổng vào.`
                 : 'Bãi hiện đã hết chỗ nhận xe mới.'}
             </div>
@@ -116,18 +129,20 @@ export default function CustomerParkingPage() {
 
       {/* Thống kê số chỗ trống */}
       <div className="stats-grid stats-grid-3">
-        <div className={`stat-card ${available <= 0 ? 'stat-danger' : 'stat-primary'}`}>
+        <div className={`stat-card ${isFull ? 'stat-danger' : 'stat-primary'}`}>
           <span className="stat-label">Chỗ trống còn nhận</span>
           <strong className="stat-value">
-            {data ? `${available} / ${total}` : '—'}
+            {available !== null ? `${available} / ${total}` : '—'}
           </strong>
-          <span className="stat-note">Số xe còn có thể vào cổng</span>
+          <span className="stat-note">
+            {deviceOffline ? 'Thiết bị đang offline' : 'Số xe còn có thể vào cổng'}
+          </span>
         </div>
 
         <div className="stat-card stat-success">
           <span className="stat-label">Ô đỗ đang trống</span>
           <strong className="stat-value">
-            {data ? `${data.free} / ${total}` : '—'}
+            {freeSlots !== null ? `${freeSlots} / ${total}` : '—'}
           </strong>
           <span className="stat-note">Theo cảm biến hồng ngoại tại ô</span>
         </div>

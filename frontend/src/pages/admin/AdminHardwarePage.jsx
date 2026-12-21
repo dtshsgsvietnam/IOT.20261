@@ -4,23 +4,32 @@ import { useRealtime } from '../../context/RealtimeContext';
 import { loadBarrierState } from '../../utils/billingStore';
 import { SLOT_STATE_META, formatDateTime } from '../../utils/format';
 
-function buildHardwareInventory(parkingData, barriers, forcedOffline) {
+function buildHardwareInventory(parkingData, primaryDevice, barriers, forcedOffline) {
   const slots = parkingData?.slots || [];
   const scans = parkingData?.recentScans || [];
   const allUnknown =
     slots.length > 0 && slots.every((s) => s.state === 'unknown');
-  const nodeOnline = !forcedOffline && !allUnknown;
+  const deviceId = primaryDevice?.id || 'esp32-01';
+  const reportedStatus = primaryDevice?.status || parkingData?.deviceStatus || 'not-seen';
+  const nodeOnline = forcedOffline
+    ? false
+    : reportedStatus === 'online'
+    ? true
+    : reportedStatus === 'offline'
+    ? false
+    : !allUnknown;
 
   const latestSlotTime = slots.reduce((acc, s) => {
     if (!s.updated_at) return acc;
     return !acc || s.updated_at > acc ? s.updated_at : acc;
   }, null);
   const latestScanTime = scans[0]?.scanned_at || null;
-  const lastSeen = latestScanTime && latestSlotTime
+  const fallbackSeen = latestScanTime && latestSlotTime
     ? latestScanTime > latestSlotTime
       ? latestScanTime
       : latestSlotTime
     : latestSlotTime || latestScanTime;
+  const lastSeen = primaryDevice?.last_seen_at || parkingData?.lastDeviceSeenAt || fallbackSeen;
 
   const getSlotReading = (num) => {
     if (!nodeOnline) return 'Mất tín hiệu (UNKNOWN)';
@@ -29,18 +38,31 @@ function buildHardwareInventory(parkingData, barriers, forcedOffline) {
     return `${SLOT_STATE_META[found.state]?.label || found.state} (${found.state})`;
   };
 
+  const gatewayDetail = forcedOffline
+    ? 'Offline (đang bật giả lập Last Will trên giao diện)'
+    : reportedStatus === 'online'
+    ? primaryDevice && primaryDevice.capacity != null
+      ? `Online qua MQTT • Summary: ${primaryDevice.inside}/${primaryDevice.capacity} xe trong bãi (còn ${primaryDevice.free})`
+      : 'Online qua MQTT • Đang gửi heartbeat lot/summary mỗi 30 giây'
+    : reportedStatus === 'offline'
+    ? 'Offline (Broker phát Last Will sau ~22 giây mất kết nối hoặc quá 45 giây không nhận tin)'
+    : 'Chưa nhận tín hiệu MQTT từ ESP32 (đang hiển thị chế độ dữ liệu mẫu)';
+
+  const lcdDetail =
+    nodeOnline && primaryDevice && primaryDevice.free != null
+      ? `Đang hiển thị còn ${primaryDevice.free}/${primaryDevice.capacity} chỗ trống (vẫn hoạt động độc lập nếu rớt Wi-Fi)`
+      : 'Hiển thị chỗ trống tại bãi (vẫn hoạt động độc lập nếu rớt Wi-Fi)';
+
   return [
     {
-      id: 'esp32-01',
+      id: deviceId,
       name: 'ESP32 DevKit V1 (Gateway trung tâm)',
       category: 'gateway',
       categoryLabel: 'Vi điều khiển',
       pinOrBus: 'Wi-Fi 2.4GHz • MQTT :1883',
-      mqttTopic: 'parking/device/esp32-01/status',
+      mqttTopic: `parking/device/${deviceId}/status`,
       online: nodeOnline,
-      detail: nodeOnline
-        ? 'Đang gửi heartbeat lot/summary mỗi 30 giây'
-        : 'Offline (Broker phát bản tin Last Will sau ~22 giây mất kết nối)',
+      detail: gatewayDetail,
       updatedAt: lastSeen,
     },
     {
@@ -147,8 +169,8 @@ function buildHardwareInventory(parkingData, barriers, forcedOffline) {
       pinOrBus: 'I2C (SDA: GPIO21, SCL: GPIO22)',
       mqttTopic: 'parking/lot/summary',
       online: nodeOnline,
-      detail: 'Hiển thị chỗ trống tại bãi (vẫn hoạt động độc lập nếu rớt Wi-Fi)',
-      updatedAt: lastSeen,
+      detail: lcdDetail,
+      updatedAt: primaryDevice?.summary_updated_at || lastSeen,
     },
   ];
 }
@@ -157,7 +179,7 @@ export default function AdminHardwarePage() {
   const { simulateRealtimeEvent } = useRealtime();
 
   const [parkingData, setParkingData] = useState(null);
-  const [remoteDevices, setRemoteDevices] = useState(null);
+  const [mqttDevices, setMqttDevices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -167,20 +189,15 @@ export default function AdminHardwarePage() {
     setLoading(true);
     setError('');
     try {
-      try {
-        const hw = await api.getAdminHardware();
-        if (hw?.items) {
-          setRemoteDevices(hw.items);
-          setLoading(false);
-          return;
-        }
-      } catch (err) {
-        if (err.status !== 404) throw err;
-      }
-
-      const parking = await api.adminParking();
+      const [parking, devicesRes] = await Promise.all([
+        api.adminParking(),
+        api.adminDevices().catch((err) => {
+          if (err.status === 404) return { items: [] };
+          throw err;
+        }),
+      ]);
       setParkingData(parking);
-      setRemoteDevices(null);
+      setMqttDevices(devicesRes?.items || []);
     } catch (err) {
       setError(err.message || 'Không thể tải trạng thái phần cứng.');
     } finally {
@@ -198,10 +215,15 @@ export default function AdminHardwarePage() {
     return () => window.removeEventListener('realtime:message', onRealtime);
   }, [loadHardware]);
 
-  const devices = useMemo(() => {
-    if (remoteDevices) return remoteDevices;
-    return buildHardwareInventory(parkingData, loadBarrierState(), simulateOffline);
-  }, [remoteDevices, parkingData, simulateOffline]);
+  const primaryDevice = useMemo(
+    () => mqttDevices.find((d) => d.id === 'esp32-01') || mqttDevices[0] || null,
+    [mqttDevices]
+  );
+
+  const devices = useMemo(
+    () => buildHardwareInventory(parkingData, primaryDevice, loadBarrierState(), simulateOffline),
+    [parkingData, primaryDevice, simulateOffline]
+  );
 
   const filteredDevices = useMemo(() => {
     if (categoryFilter === 'all') return devices;

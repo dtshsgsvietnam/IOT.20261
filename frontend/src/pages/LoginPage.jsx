@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { computeAvailableEntries } from '../utils/format';
+import { computeAvailableEntries, countFreeSlots } from '../utils/format';
 
 export default function LoginPage() {
   const { login, notice, setNotice } = useAuth();
@@ -53,6 +53,7 @@ export default function LoginPage() {
   };
 
   const available = publicStatus ? computeAvailableEntries(publicStatus) : null;
+  const freeSlots = publicStatus ? countFreeSlots(publicStatus) : null;
 
   return (
     <div className="login-screen">
@@ -67,8 +68,9 @@ export default function LoginPage() {
           <div className="login-lot-preview">
             <span>Tình trạng bãi hiện tại:</span>
             <strong>
-              Còn nhận {available}/{publicStatus.total} xe (Ô cảm biến trống:{' '}
-              {publicStatus.free}/{publicStatus.total})
+              {available !== null
+                ? `Còn nhận ${available}/${publicStatus.total} xe (Ô cảm biến trống: ${freeSlots ?? '—'}/${publicStatus.total})`
+                : 'Thiết bị đang offline — chưa xác định số chỗ trống'}
             </strong>
           </div>
         )}

@@ -6,6 +6,7 @@ import { loadBarrierState, saveBarrierState } from '../../utils/billingStore';
 import {
   GATE_LABELS,
   computeAvailableEntries,
+  countFreeSlots,
   formatDateTime,
   getScanOutcomeMeta,
 } from '../../utils/format';
@@ -132,8 +133,11 @@ export default function AdminParkingPage() {
   };
 
   const available = computeAvailableEntries(data);
+  const freeSlots = countFreeSlots(data);
   const total = data?.total ?? 3;
-  const isFull = data ? available <= 0 : false;
+  const deviceOnline = data?.deviceStatus === 'online';
+  const deviceOffline = data?.deviceStatus === 'offline';
+  const isFull = available !== null && available <= 0;
 
   return (
     <div className="page-container">
@@ -141,12 +145,27 @@ export default function AdminParkingPage() {
         <div className="toolbar-meta">
           <span
             className={`badge ${
+              deviceOnline
+                ? 'badge-success'
+                : deviceOffline
+                ? 'badge-danger'
+                : 'badge-neutral'
+            }`}
+          >
+            {deviceOnline
+              ? '● ESP32 Online (MQTT)'
+              : deviceOffline
+              ? '○ ESP32 Offline'
+              : '◌ Chế độ mẫu (chưa thấy ESP32)'}
+          </span>
+          <span
+            className={`badge ${
               wsState === 'connected' ? 'badge-success' : 'badge-neutral'
             }`}
           >
             {wsState === 'connected'
               ? '● WebSocket Realtime'
-              : '◌ Đồng bộ Polling (chờ WS)'}
+              : '◌ Đồng bộ Polling (8s)'}
           </span>
           {lastFetchedAt && (
             <span className="muted-text">
@@ -179,6 +198,17 @@ export default function AdminParkingPage() {
         <div className="notice-banner notice-info">{barrierNotice}</div>
       )}
 
+      {data && deviceOffline && (
+        <div className="notice-banner notice-danger">
+          <strong>Mất kết nối thiết bị:</strong> ESP32 đang ở trạng thái{' '}
+          <code>OFFLINE</code>
+          {data.lastDeviceSeenAt
+            ? ` (nhận tin cuối lúc ${formatDateTime(data.lastDeviceSeenAt)})`
+            : ''}
+          . Số chỗ trống và trạng thái các ô đỗ tạm thời không xác định.
+        </div>
+      )}
+
       {data && isFull && (
         <div className="notice-banner notice-warning">
           <strong>Cảnh báo bãi đầy:</strong> Số xe đang trong bãi đã đạt sức chứa tối đa (
@@ -186,7 +216,7 @@ export default function AdminParkingPage() {
         </div>
       )}
 
-      {data && data.unknown > 0 && (
+      {data && data.unknown > 0 && !deviceOffline && (
         <div className="notice-banner notice-info">
           <strong>Lưu ý cảm biến:</strong> Có {data.unknown} ô đỗ ở trạng thái{' '}
           <code>UNKNOWN</code> (chưa có dữ liệu cảm biến hoặc thiết bị ESP32 đang offline theo
@@ -199,15 +229,17 @@ export default function AdminParkingPage() {
         <div className={`stat-card ${isFull ? 'stat-danger' : 'stat-primary'}`}>
           <span className="stat-label">Chỗ trống còn nhận / Tổng</span>
           <strong className="stat-value">
-            {data ? `${available} / ${total}` : '—'}
+            {available !== null ? `${available} / ${total}` : '—'}
           </strong>
-          <span className="stat-note">Tính theo lượt xe qua cổng</span>
+          <span className="stat-note">
+            {deviceOffline ? 'Thiết bị đang offline' : 'Tính theo lượt xe qua cổng'}
+          </span>
         </div>
 
         <div className="stat-card stat-success">
           <span className="stat-label">Ô đỗ trống (Cảm biến IR)</span>
           <strong className="stat-value">
-            {data ? `${data.free} / ${total}` : '—'}
+            {freeSlots !== null ? `${freeSlots} / ${total}` : '—'}
           </strong>
           <span className="stat-note">Ô đang báo trạng thái free</span>
         </div>
@@ -217,7 +249,12 @@ export default function AdminParkingPage() {
           <strong className="stat-value">
             {data ? `${data.occupied} / ${total}` : '—'}
           </strong>
-          <span className="stat-note">Xe đang gửi: {data?.activeVehicles ?? 0} xe</span>
+          <span className="stat-note">
+            Xe đang gửi:{' '}
+            {typeof data?.activeVehicles === 'number'
+              ? `${data.activeVehicles} xe`
+              : '— (chưa xác định)'}
+          </span>
         </div>
 
         <div className="stat-card stat-neutral">
@@ -237,19 +274,20 @@ export default function AdminParkingPage() {
                 Cảm biến IR mỗi ô có chống nhiễu 2 giây và chỉ dùng để hiển thị vị trí đỗ thực tế.
               </p>
             </div>
-            <label className="checkbox-inline">
+            <label className="checkbox-inline" title={deviceOnline ? 'Tạm khóa khi ESP32 đang online qua MQTT' : undefined}>
               <input
                 type="checkbox"
-                checked={simMode}
+                checked={simMode && !deviceOnline}
+                disabled={deviceOnline}
                 onChange={(e) => setSimMode(e.target.checked)}
               />
-              <span>Đổi ô mẫu (MVP)</span>
+              <span>{deviceOnline ? 'Đang đồng bộ ESP32' : 'Đổi ô mẫu (MVP)'}</span>
             </label>
           </div>
 
           <ParkingMap
             slots={data?.slots || []}
-            editable={simMode}
+            editable={simMode && !deviceOnline}
             updatingSlot={updatingSlot}
             onChangeSlotState={handleChangeSlotState}
           />
