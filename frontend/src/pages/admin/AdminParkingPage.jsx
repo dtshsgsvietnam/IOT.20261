@@ -1,18 +1,67 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../api/client';
-import ParkingMap from '../../components/ParkingMap';
+import ParkingMap, { summarizeDisplaySlots } from '../../components/ParkingMap';
 import { useRealtime } from '../../context/RealtimeContext';
 import { loadBarrierState, saveBarrierState } from '../../utils/billingStore';
 import {
   GATE_LABELS,
   computeAvailableEntries,
-  countFreeSlots,
   formatDateTime,
   getScanOutcomeMeta,
 } from '../../utils/format';
 
+function KpiIcon({ type }) {
+  const props = {
+    width: 22,
+    height: 22,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.9,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    'aria-hidden': true,
+  };
+
+  if (type === 'total') {
+    return (
+      <svg {...props}>
+        <rect x="3" y="3" width="7.5" height="7.5" rx="1.5" />
+        <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5" />
+        <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5" />
+        <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5" />
+      </svg>
+    );
+  }
+  if (type === 'free') {
+    return (
+      <svg {...props}>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M8.5 12.5l2.3 2.3 4.7-5.3" />
+      </svg>
+    );
+  }
+  if (type === 'occupied') {
+    return (
+      <svg {...props}>
+        <path d="M5 17h14v-5l-2-5H7l-2 5v5z" />
+        <circle cx="7.5" cy="17.5" r="1.5" />
+        <circle cx="16.5" cy="17.5" r="1.5" />
+        <path d="M5 12h14" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.8c0 1.6-2.4 2-2.4 3.4" />
+      <circle cx="12" cy="17" r="0.6" fill="currentColor" />
+    </svg>
+  );
+}
+
 export default function AdminParkingPage() {
-  const { wsState, simulateRealtimeEvent } = useRealtime();
+  const { simulateRealtimeEvent } = useRealtime();
 
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -25,7 +74,7 @@ export default function AdminParkingPage() {
   // Điều khiển Barie thủ công
   const [barriers, setBarriers] = useState(() => loadBarrierState());
   const [barrierBusy, setBarrierBusy] = useState(null);
-  const [barrierNotice, setBarrierNotice] = useState('');
+  const [showAlertTests, setShowAlertTests] = useState(false);
   const autoCloseTimersRef = useRef({});
 
   const fetchParking = useCallback(async (silent = false) => {
@@ -93,16 +142,12 @@ export default function AdminParkingPage() {
   const handleBarrierCommand = async (gate, action) => {
     const key = `${gate}:${action}`;
     setBarrierBusy(key);
-    setBarrierNotice('');
     setError('');
 
-    let syncedWithBackend = true;
     try {
       await api.controlBarrier(gate, action);
     } catch (err) {
-      if (err.status === 404) {
-        syncedWithBackend = false;
-      } else {
+      if (err.status !== 404) {
         setError(err.message || 'Gửi lệnh điều khiển barie thất bại.');
         setBarrierBusy(null);
         return;
@@ -122,59 +167,47 @@ export default function AdminParkingPage() {
       }, 10000);
     }
 
-    const gateName = gate === 'in' ? 'Cổng vào' : 'Cổng ra';
-    const actionName = action === 'open' ? 'MỞ' : 'ĐÓNG';
-    setBarrierNotice(
-      syncedWithBackend
-        ? `Đã gửi lệnh ${actionName} barie ${gateName} xuống thiết bị.`
-        : `Đã ${actionName} barie ${gateName} (chế độ mô phỏng UI — tự đóng sau 10s theo chuẩn firmware; sẵn sàng ghép MQTT chiều xuống).`
-    );
     setBarrierBusy(null);
   };
 
   const available = computeAvailableEntries(data);
-  const freeSlots = countFreeSlots(data);
   const total = data?.total ?? 3;
+  const displayStats = data ? summarizeDisplaySlots(data.slots) : null;
   const deviceOnline = data?.deviceStatus === 'online';
   const deviceOffline = data?.deviceStatus === 'offline';
   const isFull = available !== null && available <= 0;
 
   return (
-    <div className="page-container">
-      <div className="toolbar-row">
+    <div className="page-container parking-dashboard">
+      <div className="parking-toolbar">
         <div className="toolbar-meta">
-          <span
-            className={`badge ${
-              deviceOnline
-                ? 'badge-success'
-                : deviceOffline
-                ? 'badge-danger'
-                : 'badge-neutral'
-            }`}
-          >
-            {deviceOnline
-              ? '● ESP32 Online (MQTT)'
-              : deviceOffline
-              ? '○ ESP32 Offline'
-              : '◌ Chế độ mẫu (chưa thấy ESP32)'}
-          </span>
-          <span
-            className={`badge ${
-              wsState === 'connected' ? 'badge-success' : 'badge-neutral'
-            }`}
-          >
-            {wsState === 'connected'
-              ? '● WebSocket Realtime'
-              : '◌ Đồng bộ Polling (8s)'}
-          </span>
-          {lastFetchedAt && (
-            <span className="muted-text">
-              Cập nhật: {formatDateTime(lastFetchedAt)}
-            </span>
+          {data && deviceOffline ? (
+            <div
+              className="inline-offline-notice"
+              title={
+                data.lastDeviceSeenAt
+                  ? `ESP32 đang OFFLINE (nhận tin cuối lúc ${formatDateTime(data.lastDeviceSeenAt)})`
+                  : 'ESP32 đang ở trạng thái OFFLINE'
+              }
+            >
+              <i className="chip-dot" aria-hidden="true" />
+              <span>
+                <strong>Mất kết nối thiết bị</strong>
+                {data.lastDeviceSeenAt
+                  ? ` · Tin cuối ${formatDateTime(data.lastDeviceSeenAt)}`
+                  : ''}
+              </span>
+            </div>
+          ) : (
+            lastFetchedAt && (
+              <span className="muted-text">
+                Cập nhật: {formatDateTime(lastFetchedAt)}
+              </span>
+            )
           )}
         </div>
         <div className="toolbar-actions">
-          <label className="checkbox-inline">
+          <label className="checkbox-inline parking-control-pill">
             <input
               type="checkbox"
               checked={autoRefresh}
@@ -184,7 +217,7 @@ export default function AdminParkingPage() {
           </label>
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-soft parking-refresh-btn"
             onClick={() => fetchParking(false)}
             disabled={loading}
           >
@@ -194,151 +227,129 @@ export default function AdminParkingPage() {
       </div>
 
       {error && <div className="notice-banner notice-danger">{error}</div>}
-      {barrierNotice && (
-        <div className="notice-banner notice-info">{barrierNotice}</div>
-      )}
-
-      {data && deviceOffline && (
-        <div className="notice-banner notice-danger">
-          <strong>Mất kết nối thiết bị:</strong> ESP32 đang ở trạng thái{' '}
-          <code>OFFLINE</code>
-          {data.lastDeviceSeenAt
-            ? ` (nhận tin cuối lúc ${formatDateTime(data.lastDeviceSeenAt)})`
-            : ''}
-          . Số chỗ trống và trạng thái các ô đỗ tạm thời không xác định.
-        </div>
-      )}
 
       {data && isFull && (
         <div className="notice-banner notice-warning">
-          <strong>Cảnh báo bãi đầy:</strong> Số xe đang trong bãi đã đạt sức chứa tối đa (
-          {data.activeVehicles}/{total}). Cổng vào sẽ từ chối lượt vào mới.
+          <strong>Bãi đã đầy:</strong> Đạt sức chứa tối đa ({data.activeVehicles}/{total}).
         </div>
       )}
 
-      {data && data.unknown > 0 && !deviceOffline && (
-        <div className="notice-banner notice-info">
-          <strong>Lưu ý cảm biến:</strong> Có {data.unknown} ô đỗ ở trạng thái{' '}
-          <code>UNKNOWN</code> (chưa có dữ liệu cảm biến hoặc thiết bị ESP32 đang offline theo
-          Last Will).
-        </div>
-      )}
-
-      {/* Thống kê tổng quan */}
-      <div className="stats-grid">
-        <div className={`stat-card ${isFull ? 'stat-danger' : 'stat-primary'}`}>
-          <span className="stat-label">Chỗ trống còn nhận / Tổng</span>
-          <strong className="stat-value">
-            {available !== null ? `${available} / ${total}` : '—'}
-          </strong>
-          <span className="stat-note">
-            {deviceOffline ? 'Thiết bị đang offline' : 'Tính theo lượt xe qua cổng'}
-          </span>
+      {/* Hàng thẻ số ô đỗ */}
+      <section className="parking-kpi-cards" aria-label="Thống kê số ô đỗ">
+        <div className="kpi-tile">
+          <div className="kpi-tile-icon kpi-icon-total">
+            <KpiIcon type="total" />
+          </div>
+          <div className="kpi-tile-body">
+            <strong className="kpi-tile-value">
+              {displayStats ? displayStats.total : 12}
+            </strong>
+            <span className="kpi-tile-label">Tổng chỗ đỗ</span>
+          </div>
         </div>
 
-        <div className="stat-card stat-success">
-          <span className="stat-label">Ô đỗ trống (Cảm biến IR)</span>
-          <strong className="stat-value">
-            {freeSlots !== null ? `${freeSlots} / ${total}` : '—'}
-          </strong>
-          <span className="stat-note">Ô đang báo trạng thái free</span>
+        <div className="kpi-tile">
+          <div className="kpi-tile-icon kpi-icon-free">
+            <KpiIcon type="free" />
+          </div>
+          <div className="kpi-tile-body">
+            <strong className="kpi-tile-value">
+              {displayStats ? displayStats.free : '—'}
+            </strong>
+            <span className="kpi-tile-label">Ô đỗ trống</span>
+          </div>
         </div>
 
-        <div className="stat-card stat-occupied">
-          <span className="stat-label">Ô đang có xe (Cảm biến IR)</span>
-          <strong className="stat-value">
-            {data ? `${data.occupied} / ${total}` : '—'}
-          </strong>
-          <span className="stat-note">
-            Xe đang gửi:{' '}
-            {typeof data?.activeVehicles === 'number'
-              ? `${data.activeVehicles} xe`
-              : '— (chưa xác định)'}
-          </span>
+        <div className="kpi-tile">
+          <div className="kpi-tile-icon kpi-icon-occupied">
+            <KpiIcon type="occupied" />
+          </div>
+          <div className="kpi-tile-body">
+            <strong className="kpi-tile-value">
+              {displayStats ? displayStats.occupied : '—'}
+            </strong>
+            <span className="kpi-tile-label">Ô có xe</span>
+          </div>
         </div>
 
-        <div className="stat-card stat-neutral">
-          <span className="stat-label">Ô không xác định</span>
-          <strong className="stat-value">{data ? data.unknown : '—'}</strong>
-          <span className="stat-note">Trạng thái UNKNOWN</span>
+        <div className="kpi-tile">
+          <div className="kpi-tile-icon kpi-icon-unknown">
+            <KpiIcon type="unknown" />
+          </div>
+          <div className="kpi-tile-body">
+            <strong className="kpi-tile-value">
+              {displayStats ? displayStats.unknown : '—'}
+            </strong>
+            <span className="kpi-tile-label">Ô không xác định</span>
+          </div>
         </div>
-      </div>
+      </section>
 
-      {/* Sơ đồ ô đỗ & Điều khiển barie thủ công */}
-      <div className="two-col-layout">
-        <section className="card">
-          <div className="card-header-row">
-            <div>
-              <h2>Sơ đồ ô đỗ theo cảm biến</h2>
-              <p className="card-subtitle">
-                Cảm biến IR mỗi ô có chống nhiễu 2 giây và chỉ dùng để hiển thị vị trí đỗ thực tế.
-              </p>
-            </div>
-            <label className="checkbox-inline" title={deviceOnline ? 'Tạm khóa khi ESP32 đang online qua MQTT' : undefined}>
-              <input
-                type="checkbox"
-                checked={simMode && !deviceOnline}
-                disabled={deviceOnline}
-                onChange={(e) => setSimMode(e.target.checked)}
-              />
-              <span>{deviceOnline ? 'Đang đồng bộ ESP32' : 'Đổi ô mẫu (MVP)'}</span>
-            </label>
+      {/* Khối 2 cột: Dưới trái (to) Khu đỗ xe — Dưới phải (nhỏ) Điều khiển barie */}
+      <div className="parking-main-grid">
+        <section className="parking-panel">
+          <div className="parking-panel-header">
+            <h2>Khu đỗ xe</h2>
+            {deviceOnline ? (
+              <span className="live-pill">
+                <i className="live-dot" aria-hidden="true" />
+                Trực tiếp
+              </span>
+            ) : (
+              <label className="checkbox-inline parking-control-pill">
+                <input
+                  type="checkbox"
+                  checked={simMode}
+                  onChange={(e) => setSimMode(e.target.checked)}
+                />
+                <span>Mô phỏng</span>
+              </label>
+            )}
           </div>
 
-          <ParkingMap
-            slots={data?.slots || []}
-            editable={simMode && !deviceOnline}
-            updatingSlot={updatingSlot}
-            onChangeSlotState={handleChangeSlotState}
-          />
+          <div className="parking-panel-body">
+            <ParkingMap
+              slots={data?.slots || []}
+              editable={simMode && !deviceOnline}
+              updatingSlot={updatingSlot}
+              onChangeSlotState={handleChangeSlotState}
+            />
+          </div>
         </section>
 
-        <section className="card">
-          <div className="card-header-row">
-            <div>
-              <h2>Điều khiển Barie thủ công</h2>
-              <p className="card-subtitle">
-                Đóng/mở khẩn cấp hai cổng barie. Tự động hạ thanh chắn sau 10 giây nếu không có xe
-                qua (khớp <code>NO_CAR_CLOSE_MS</code> trên ESP32).
-              </p>
-            </div>
+        <section className="parking-panel barrier-panel">
+          <div className="parking-panel-header">
+            <h2>Điều khiển Barie</h2>
           </div>
 
           <div className="barrier-control-panel">
             {[
-              { code: 'in', label: 'Cổng vào (Servo 1 — GPIO25)' },
-              { code: 'out', label: 'Cổng ra (Servo 2 — GPIO26)' },
+              { code: 'in', title: 'Cổng vào' },
+              { code: 'out', title: 'Cổng ra' },
             ].map((g) => {
               const isOpen = barriers[g.code]?.state === 'open';
               return (
                 <div key={g.code} className="barrier-box">
                   <div className="barrier-box-header">
-                    <span className="barrier-title">{g.label}</span>
-                    <span
-                      className={`badge ${
-                        isOpen ? 'badge-warning' : 'badge-success'
-                      }`}
-                    >
-                      {isOpen ? '▲ Đang mở (90°)' : '▼ Đang đóng (0°)'}
-                    </span>
+                    <div className="barrier-title">{g.title}</div>
                   </div>
 
-                  <div className="btn-row">
+                  <div className="barrier-btn-grid">
                     <button
                       type="button"
-                      className="btn btn-primary btn-small"
-                      disabled={isOpen || barrierBusy === `${g.code}:open`}
-                      onClick={() => handleBarrierCommand(g.code, 'open')}
-                    >
-                      {barrierBusy === `${g.code}:open` ? 'Đang mở...' : '▲ Mở barie'}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-small"
+                      className="btn btn-soft btn-small"
                       disabled={!isOpen || barrierBusy === `${g.code}:close`}
                       onClick={() => handleBarrierCommand(g.code, 'close')}
                     >
-                      {barrierBusy === `${g.code}:close` ? 'Đang đóng...' : '▼ Đóng barie'}
+                      {barrierBusy === `${g.code}:close` ? 'Đang đóng...' : 'Đóng barie'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-accent btn-small"
+                      disabled={isOpen || barrierBusy === `${g.code}:open`}
+                      onClick={() => handleBarrierCommand(g.code, 'open')}
+                    >
+                      {barrierBusy === `${g.code}:open` ? 'Đang mở...' : 'Mở barie'}
                     </button>
                   </div>
                 </div>
@@ -346,54 +357,59 @@ export default function AdminParkingPage() {
             })}
           </div>
 
-          {/* Thanh kiểm thử nhanh cảnh báo lỗi Realtime */}
+          {/* Thu gọn kiểm thử cảnh báo Realtime */}
           <div className="sim-alert-box">
-            <div className="sim-alert-title">
-              Kiểm thử nhanh thông báo cảnh báo Realtime:
-            </div>
-            <div className="btn-row">
-              <button
-                type="button"
-                className="btn-mini"
-                onClick={() => simulateRealtimeEvent('unknown_card')}
-              >
-                🚨 Báo thẻ lạ
-              </button>
-              <button
-                type="button"
-                className="btn-mini"
-                onClick={() => simulateRealtimeEvent('locked_card')}
-              >
-                🔒 Báo thẻ bị khóa
-              </button>
-              <button
-                type="button"
-                className="btn-mini"
-                onClick={() => simulateRealtimeEvent('full')}
-              >
-                ⚠️ Báo hết chỗ
-              </button>
-              <button
-                type="button"
-                className="btn-mini"
-                onClick={() => simulateRealtimeEvent('device_offline')}
-              >
-                📡 ESP32 mất kết nối
-              </button>
-            </div>
+            <button
+              type="button"
+              className="sim-alert-toggle"
+              onClick={() => setShowAlertTests((v) => !v)}
+              aria-expanded={showAlertTests}
+            >
+              <span>Kiểm thử cảnh báo</span>
+              <span className="sim-alert-chevron" aria-hidden="true">
+                {showAlertTests ? '▴' : '▾'}
+              </span>
+            </button>
+            {showAlertTests && (
+              <div className="btn-row sim-alert-actions">
+                <button
+                  type="button"
+                  className="btn-mini-pill"
+                  onClick={() => simulateRealtimeEvent('unknown_card')}
+                >
+                  Báo thẻ lạ
+                </button>
+                <button
+                  type="button"
+                  className="btn-mini-pill"
+                  onClick={() => simulateRealtimeEvent('locked_card')}
+                >
+                  Thẻ bị khóa
+                </button>
+                <button
+                  type="button"
+                  className="btn-mini-pill"
+                  onClick={() => simulateRealtimeEvent('full')}
+                >
+                  Báo hết chỗ
+                </button>
+                <button
+                  type="button"
+                  className="btn-mini-pill"
+                  onClick={() => simulateRealtimeEvent('device_offline')}
+                >
+                  ESP32 mất kết nối
+                </button>
+              </div>
+            )}
           </div>
         </section>
       </div>
 
       {/* Log quét thẻ mới nhất */}
-      <section className="card">
-        <div className="card-header-row">
-          <div>
-            <h2>Log quét thẻ RFID mới nhất</h2>
-            <p className="card-subtitle">
-              10 sự kiện quét thẻ gần nhất ghi nhận từ cổng ra/vào.
-            </p>
-          </div>
+      <section className="parking-panel">
+        <div className="parking-panel-header">
+          <h2>Lịch sử quét thẻ gần đây</h2>
         </div>
 
         <div className="table-responsive">

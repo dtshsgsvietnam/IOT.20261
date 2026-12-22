@@ -8,6 +8,43 @@ import {
 } from '../../utils/billingStore';
 import { formatDateTime, formatDuration } from '../../utils/format';
 
+function CustomerBillingIcon({ type }) {
+  const props = {
+    width: 22,
+    height: 22,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.9,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    'aria-hidden': true,
+  };
+
+  if (type === 'due') {
+    return (
+      <svg {...props}>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </svg>
+    );
+  }
+  if (type === 'rate') {
+    return (
+      <svg {...props}>
+        <path d="M12 3v18" />
+        <path d="M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 3 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8.5 12.5l2.3 2.3 4.7-5.3" />
+    </svg>
+  );
+}
+
 export default function CustomerBillingPage() {
   const [invoices, setInvoices] = useState([]);
   const [pricing, setPricing] = useState(DEFAULT_PRICING);
@@ -78,7 +115,7 @@ export default function CustomerBillingPage() {
     try {
       await notifyCustomerPaidQr(selectedInvoice);
       setSuccessMsg(
-        `Đã gửi thông báo thanh toán QR cho hóa đơn ${selectedInvoice.invoiceCode}. Nhân viên quản lý sẽ xác nhận ngay.`
+        `Đã gửi thông báo thanh toán QR cho hóa đơn ${selectedInvoice.invoiceCode}.`
       );
       await loadBilling();
     } catch (err) {
@@ -97,61 +134,72 @@ export default function CustomerBillingPage() {
     : '';
 
   return (
-    <div className="page-container">
+    <div className="page-container parking-dashboard">
       {error && <div className="notice-banner notice-danger">{error}</div>}
       {successMsg && <div className="notice-banner notice-success">{successMsg}</div>}
 
       {/* Tổng quan phí */}
-      <div className="stats-grid stats-grid-3">
-        <div className={`stat-card ${totalDue > 0 ? 'stat-occupied' : 'stat-success'}`}>
-          <span className="stat-label">Tổng phí cần đóng</span>
-          <strong className="stat-value">{formatCurrencyVnd(totalDue)}</strong>
-          <span className="stat-note">
-            {unpaidInvoices.length > 0
-              ? `${unpaidInvoices.length} lượt gửi chưa tất toán`
-              : 'Bạn không có khoản nợ phí nào'}
-          </span>
+      <section
+        className="parking-kpi-cards parking-kpi-cards-3"
+        aria-label="Tổng quan thanh toán"
+      >
+        <div className="kpi-tile">
+          <div
+            className={`kpi-tile-icon ${
+              totalDue > 0 ? 'kpi-icon-warning' : 'kpi-icon-free'
+            }`}
+          >
+            <CustomerBillingIcon type={totalDue > 0 ? 'due' : 'paid'} />
+          </div>
+          <div className="kpi-tile-body">
+            <strong className="kpi-tile-value kpi-value-money">
+              {formatCurrencyVnd(totalDue)}
+            </strong>
+            <span className="kpi-tile-label">Cần thanh toán</span>
+          </div>
         </div>
 
-        <div className="stat-card stat-primary">
-          <span className="stat-label">Biểu phí bãi xe</span>
-          <strong className="stat-value" style={{ fontSize: '1.25rem' }}>
-            {pricing.mode === 'flat'
-              ? `${formatCurrencyVnd(pricing.flatFee)} / lượt`
-              : `${formatCurrencyVnd(pricing.firstHourFee)} / giờ đầu`}
-          </strong>
-          <span className="stat-note">
-            {pricing.mode === 'hourly'
-              ? `+ ${formatCurrencyVnd(pricing.nextHourFee)}/giờ tiếp • `
-              : ''}
-            Miễn phí ≤ {pricing.graceMinutes} phút
-          </span>
+        <div className="kpi-tile">
+          <div className="kpi-tile-icon kpi-icon-occupied">
+            <CustomerBillingIcon type="rate" />
+          </div>
+          <div className="kpi-tile-body">
+            <strong className="kpi-tile-value kpi-value-money">
+              {pricing.mode === 'flat'
+                ? formatCurrencyVnd(pricing.flatFee)
+                : formatCurrencyVnd(pricing.firstHourFee)}
+            </strong>
+            <span className="kpi-tile-label">
+              {pricing.mode === 'flat' ? 'Giá / lượt' : 'Giá giờ đầu'}
+            </span>
+          </div>
         </div>
 
-        <div className="stat-card stat-success">
-          <span className="stat-label">Tổng đã thanh toán</span>
-          <strong className="stat-value">{formatCurrencyVnd(totalPaid)}</strong>
-          <span className="stat-note">{paidInvoices.length} hóa đơn trong lịch sử</span>
+        <div className="kpi-tile">
+          <div className="kpi-tile-icon kpi-icon-free">
+            <CustomerBillingIcon type="paid" />
+          </div>
+          <div className="kpi-tile-body">
+            <strong className="kpi-tile-value kpi-value-money">
+              {formatCurrencyVnd(totalPaid)}
+            </strong>
+            <span className="kpi-tile-label">Đã thanh toán</span>
+          </div>
         </div>
-      </div>
+      </section>
 
       {/* Khu vực Tính tiền & Mã QR */}
-      <div className="two-col-layout">
-        <section className="card">
-          <div className="card-header-row">
-            <div>
-              <h2>Chi tiết phí cần đóng & Cách tính tiền</h2>
-              <p className="card-subtitle">
-                Chọn lượt gửi xe bên dưới để xem bảng tính tiền chi tiết và tạo mã QR tương ứng.
-              </p>
-            </div>
+      <div className="parking-main-grid">
+        <section className="parking-panel">
+          <div className="parking-panel-header">
+            <h2>Chi tiết phí gửi xe</h2>
             <button
               type="button"
-              className="btn btn-secondary btn-small"
+              className="btn btn-soft parking-refresh-btn"
               onClick={loadBilling}
               disabled={loading}
             >
-              ↻ Tính lại
+              {loading ? 'Đang tải...' : '↻ Làm mới'}
             </button>
           </div>
 
@@ -179,43 +227,45 @@ export default function CustomerBillingPage() {
                 <div className="fee-breakdown-card">
                   <div className="fee-breakdown-top">
                     <div>
-                      <span className="muted-text">Mã hóa đơn</span>
+                      <span className="table-subtext">Mã hóa đơn</span>
                       <h3>{selectedInvoice.invoiceCode}</h3>
                     </div>
                     <span
                       className={`badge ${
                         selectedInvoice.sessionStatus === 'active'
-                          ? 'badge-warning'
+                          ? 'badge-info'
                           : 'badge-neutral'
                       }`}
                     >
                       {selectedInvoice.sessionStatus === 'active'
-                        ? 'Đang gửi trong bãi (Tạm tính)'
-                        : 'Đã ra bãi (Chốt phí)'}
+                        ? 'Đang gửi (Tạm tính)'
+                        : 'Chốt phí'}
                     </span>
                   </div>
 
                   <dl className="info-list">
                     <div className="info-row">
-                      <dt>Mã thẻ RFID</dt>
+                      <dt>Mã thẻ (UID)</dt>
                       <dd>
                         <code className="uid-code">{selectedInvoice.uid}</code>
                       </dd>
                     </div>
                     <div className="info-row">
-                      <dt>Thời gian vào bãi</dt>
+                      <dt>Giờ vào</dt>
                       <dd>{formatDateTime(selectedInvoice.checkedInAt)}</dd>
                     </div>
                     <div className="info-row">
-                      <dt>Thời điểm tính phí</dt>
+                      <dt>Giờ ra</dt>
                       <dd>
-                        {selectedInvoice.checkedOutAt
-                          ? formatDateTime(selectedInvoice.checkedOutAt)
-                          : 'Hiện tại (xe đang trong bãi)'}
+                        {selectedInvoice.checkedOutAt ? (
+                          formatDateTime(selectedInvoice.checkedOutAt)
+                        ) : (
+                          <span className="session-pending-text">Chưa ra</span>
+                        )}
                       </dd>
                     </div>
                     <div className="info-row">
-                      <dt>Tổng thời gian gửi</dt>
+                      <dt>Thời gian gửi</dt>
                       <dd>
                         {formatDuration(
                           selectedInvoice.checkedInAt,
@@ -225,11 +275,11 @@ export default function CustomerBillingPage() {
                       </dd>
                     </div>
                     <div className="info-row">
-                      <dt>Công thức tính</dt>
+                      <dt>Diễn giải</dt>
                       <dd>{selectedInvoice.breakdown}</dd>
                     </div>
                     <div className="info-row fee-total-row">
-                      <dt>Thành tiền cần đóng</dt>
+                      <dt>Thành tiền</dt>
                       <dd className="fee-total-amount">
                         {formatCurrencyVnd(selectedInvoice.amount)}
                       </dd>
@@ -240,24 +290,21 @@ export default function CustomerBillingPage() {
             </>
           ) : (
             <div className="empty-billing-box">
-              <div className="empty-billing-icon">✅</div>
-              <h3>Không có khoản phí nào cần thanh toán</h3>
+              <div className="empty-billing-badge" aria-hidden="true">
+                <CustomerBillingIcon type="paid" />
+              </div>
+              <h3>Không có khoản phí cần thanh toán</h3>
               <p className="muted-text">
-                Tất cả các lượt gửi xe của bạn đã được thanh toán đầy đủ.
+                Tất cả các lượt gửi xe của bạn đã được tất toán.
               </p>
             </div>
           )}
         </section>
 
         {/* Cột Mã QR thanh toán */}
-        <section className="card">
-          <div className="card-header-row">
-            <div>
-              <h2>Mã QR Thanh toán</h2>
-              <p className="card-subtitle">
-                Quét mã QR bằng điện thoại để thanh toán nhanh đúng số tiền và nội dung.
-              </p>
-            </div>
+        <section className="parking-panel">
+          <div className="parking-panel-header">
+            <h2>Thanh toán QR</h2>
           </div>
 
           {selectedInvoice ? (
@@ -273,64 +320,59 @@ export default function CustomerBillingPage() {
 
               <div className="bank-transfer-info">
                 <div className="bank-row">
-                  <span>Ngân hàng:</span>
+                  <span>Ngân hàng</span>
                   <strong>{pricing.bankId}</strong>
                 </div>
                 <div className="bank-row">
-                  <span>Số tài khoản:</span>
+                  <span>Số tài khoản</span>
                   <strong>{pricing.accountNo}</strong>
                 </div>
                 <div className="bank-row">
-                  <span>Chủ tài khoản:</span>
+                  <span>Chủ tài khoản</span>
                   <strong>{pricing.accountName}</strong>
                 </div>
                 <div className="bank-row">
-                  <span>Số tiền:</span>
+                  <span>Số tiền</span>
                   <strong className="price-highlight">
                     {formatCurrencyVnd(selectedInvoice.amount)}
                   </strong>
                 </div>
                 <div className="bank-row">
-                  <span>Nội dung CK:</span>
+                  <span>Nội dung CK</span>
                   <code>{transferNote}</code>
                 </div>
               </div>
 
               {selectedInvoice.paymentStatus === 'pending_confirm' ? (
                 <div className="notice-banner notice-warning">
-                  <strong>Đang chờ xác nhận:</strong> Bạn đã báo chuyển khoản cho hóa đơn này.
-                  Nhân viên quản lý sẽ kiểm tra và xác nhận đã thu tiền.
+                  <strong>Đang chờ xác nhận:</strong> Nhân viên sẽ kiểm tra và xác nhận giao
+                  dịch của bạn.
                 </div>
               ) : (
                 <button
                   type="button"
-                  className="btn btn-primary btn-block"
+                  className="btn btn-accent btn-block"
                   disabled={notifying || selectedInvoice.amount <= 0}
                   onClick={handleNotifyTransfer}
                 >
-                  {notifying
-                    ? 'Đang gửi thông báo...'
-                    : '✓ Tôi đã chuyển khoản theo mã QR'}
+                  {notifying ? 'Đang gửi thông báo...' : 'Tôi đã chuyển khoản'}
                 </button>
               )}
             </div>
           ) : (
-            <p className="muted-text">
-              Mã QR sẽ tự động hiển thị ngay khi bạn có phiên gửi xe phát sinh phí.
-            </p>
+            <div className="empty-billing-box">
+              <p className="muted-text">
+                Mã QR sẽ hiển thị khi có phiên gửi xe phát sinh phí.
+              </p>
+            </div>
           )}
         </section>
       </div>
 
       {/* Lịch sử đã thanh toán */}
-      <section className="card">
-        <div className="card-header-row">
-          <div>
-            <h2>Lịch sử hóa đơn đã thanh toán ({paidInvoices.length})</h2>
-            <p className="card-subtitle">
-              Danh sách các hóa đơn gửi xe đã được xác nhận thanh toán thành công.
-            </p>
-          </div>
+      <section className="parking-panel">
+        <div className="parking-panel-header">
+          <h2>Lịch sử thanh toán</h2>
         </div>
 
         <div className="table-responsive">
@@ -339,10 +381,10 @@ export default function CustomerBillingPage() {
               <tr>
                 <th>Mã HĐ</th>
                 <th>Mã thẻ (UID)</th>
-                <th>Giờ vào — Giờ ra</th>
-                <th>Thời gian gửi</th>
-                <th>Số tiền đã đóng</th>
-                <th>Thời điểm thanh toán</th>
+                <th>Thời gian</th>
+                <th>Thời lượng</th>
+                <th>Số tiền</th>
+                <th>Thanh toán lúc</th>
                 <th>Trạng thái</th>
               </tr>
             </thead>
@@ -358,8 +400,13 @@ export default function CustomerBillingPage() {
                     </td>
                     <td>
                       <div>Vào: {formatDateTime(inv.checkedInAt)}</div>
-                      <div className="muted-text">
-                        Ra: {formatDateTime(inv.checkedOutAt)}
+                      <div className="table-subtext">
+                        Ra:{' '}
+                        {inv.checkedOutAt ? (
+                          formatDateTime(inv.checkedOutAt)
+                        ) : (
+                          <span className="session-pending-text">Chưa ra</span>
+                        )}
                       </div>
                     </td>
                     <td>{formatDuration(inv.checkedInAt, inv.checkedOutAt)}</td>
@@ -368,7 +415,7 @@ export default function CustomerBillingPage() {
                     </td>
                     <td>{formatDateTime(inv.paidAt)}</td>
                     <td>
-                      <span className="badge badge-success">✓ Đã thanh toán</span>
+                      <span className="badge badge-success">Đã thanh toán</span>
                     </td>
                   </tr>
                 ))

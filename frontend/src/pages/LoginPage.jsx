@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
+import { summarizeDisplaySlots } from '../components/ParkingMap';
 import { useAuth } from '../context/AuthContext';
-import { computeAvailableEntries, countFreeSlots } from '../utils/format';
 
 export default function LoginPage() {
   const { login, notice, setNotice } = useAuth();
@@ -52,31 +52,31 @@ export default function LoginPage() {
     }
   };
 
-  const available = publicStatus ? computeAvailableEntries(publicStatus) : null;
-  const freeSlots = publicStatus ? countFreeSlots(publicStatus) : null;
+  const displayStats = publicStatus ? summarizeDisplaySlots(publicStatus.slots) : null;
+  const isOffline = publicStatus?.deviceStatus === 'offline';
 
   return (
     <div className="login-screen">
       <div className="login-card">
         <div className="login-header">
-          <div className="brand-logo brand-logo-lg">P</div>
+          <div className="login-brand-mark">P</div>
           <h1>Smart Parking</h1>
-          <p>Hệ thống quản lý bãi đỗ xe thông minh IoT</p>
+          <p>Hệ thống quản lý bãi đỗ xe thông minh</p>
+
+          {displayStats && (
+            <div className={`login-status-pill ${isOffline ? 'is-offline' : ''}`}>
+              <i className="login-status-dot" aria-hidden="true" />
+              <span>
+                {isOffline
+                  ? 'Thiết bị tạm ngoại tuyến'
+                  : `Còn ${displayStats.free} / ${displayStats.total} chỗ trống`}
+              </span>
+            </div>
+          )}
         </div>
 
-        {publicStatus && (
-          <div className="login-lot-preview">
-            <span>Tình trạng bãi hiện tại:</span>
-            <strong>
-              {available !== null
-                ? `Còn nhận ${available}/${publicStatus.total} xe (Ô cảm biến trống: ${freeSlots ?? '—'}/${publicStatus.total})`
-                : 'Thiết bị đang offline — chưa xác định số chỗ trống'}
-            </strong>
-          </div>
-        )}
-
-        {notice && <div className="notice-banner notice-info">{notice}</div>}
-        {error && <div className="notice-banner notice-danger">{error}</div>}
+        {notice && <div className="notice-banner notice-info login-notice">{notice}</div>}
+        {error && <div className="notice-banner notice-danger login-notice">{error}</div>}
 
         <form onSubmit={handleSubmit} className="login-form">
           <div className="form-group">
@@ -85,10 +85,11 @@ export default function LoginPage() {
               id="login-username"
               type="text"
               autoComplete="username"
-              placeholder="Nhập tài khoản Admin hoặc Khách hàng"
+              placeholder="Nhập tên đăng nhập"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               disabled={submitting}
+              autoFocus
               required
             />
           </div>
@@ -107,15 +108,14 @@ export default function LoginPage() {
             />
           </div>
 
-          <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
-            {submitting ? 'Đang xác thực...' : 'Đăng nhập'}
+          <button
+            type="submit"
+            className="btn btn-accent btn-block login-submit-btn"
+            disabled={submitting}
+          >
+            {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
           </button>
         </form>
-
-        <div className="login-hint">
-          Sử dụng 1 form chung: hệ thống tự động nhận diện quyền{' '}
-          <strong>Admin</strong> hoặc <strong>Khách hàng</strong> để chuyển tới giao diện tương ứng.
-        </div>
       </div>
     </div>
   );

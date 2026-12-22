@@ -16,8 +16,9 @@ export default function AdminCustomersPage() {
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [statusTab, setStatusTab] = useState('all');
 
-  // Form thêm khách mới
+  // Modal thêm khách mới
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [createForm, setCreateForm] = useState(EMPTY_CREATE_FORM);
   const [creating, setCreating] = useState(false);
@@ -52,17 +53,26 @@ export default function AdminCustomersPage() {
     loadCustomers();
   }, [loadCustomers]);
 
+  const lockedCount = useMemo(
+    () => customers.filter((c) => Boolean(c.locked)).length,
+    [customers]
+  );
+  const activeCount = customers.length - lockedCount;
+
   const filteredCustomers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return customers;
-    return customers.filter(
-      (c) =>
+    return customers.filter((c) => {
+      if (statusTab === 'active' && c.locked) return false;
+      if (statusTab === 'locked' && !c.locked) return false;
+      if (!q) return true;
+      return (
         c.full_name?.toLowerCase().includes(q) ||
         c.username?.toLowerCase().includes(q) ||
         c.phone?.toLowerCase().includes(q) ||
         c.uid?.toLowerCase().includes(q)
-    );
-  }, [customers, searchQuery]);
+      );
+    });
+  }, [customers, searchQuery, statusTab]);
 
   const handleCreateSubmit = async (e) => {
     e.preventDefault();
@@ -81,7 +91,7 @@ export default function AdminCustomersPage() {
       }
       const created = await api.createCustomer(payload);
       setSuccessMsg(
-        `Đã thêm khách hàng "${created.full_name}" với tài khoản "${created.username}" và thẻ ${created.uid}.`
+        `Đã thêm khách hàng "${created.full_name}" (tài khoản ${created.username}, thẻ ${created.uid}).`
       );
       setCreateForm(EMPTY_CREATE_FORM);
       setShowCreateForm(false);
@@ -171,150 +181,75 @@ export default function AdminCustomersPage() {
   };
 
   return (
-    <div className="page-container">
-      {error && <div className="notice-banner notice-danger">{error}</div>}
-      {successMsg && <div className="notice-banner notice-success">{successMsg}</div>}
-
-      <div className="notice-banner notice-info">
-        <strong>Lưu ý đồng bộ thẻ (docs/mqtt-topics.md mục 6.1):</strong> Quản lý thêm/đổi/khóa
-        thẻ hiện được lưu trên CSDL trung tâm. Trên phần cứng ESP32, danh sách{' '}
-        <code>ALLOWED_UIDS</code> vẫn cố định trong firmware cho tới khi mở chiều lệnh Server →
-        Thiết bị.
-      </div>
-
-      {/* Thanh công cụ */}
-      <div className="toolbar-row">
-        <input
-          type="search"
-          className="search-input"
-          placeholder="Tìm nhanh theo họ tên, SĐT, tài khoản hoặc UID..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-        />
-        <div className="toolbar-actions">
+    <div className="page-container sessions-page">
+      {/* Thanh công cụ trên cùng */}
+      <div className="parking-toolbar">
+        <div className="session-tabs" role="tablist" aria-label="Lọc trạng thái thẻ">
           <button
             type="button"
-            className="btn btn-secondary"
-            onClick={loadCustomers}
-            disabled={loading}
+            role="tab"
+            aria-selected={statusTab === 'all'}
+            className={`session-tab ${statusTab === 'all' ? 'active' : ''}`}
+            onClick={() => setStatusTab('all')}
           >
-            ↻ Làm mới
+            Tất cả <span className="session-tab-count">{customers.length}</span>
           </button>
           <button
             type="button"
-            className="btn btn-primary"
+            role="tab"
+            aria-selected={statusTab === 'active'}
+            className={`session-tab ${statusTab === 'active' ? 'active' : ''}`}
+            onClick={() => setStatusTab('active')}
+          >
+            Hoạt động <span className="session-tab-count">{activeCount}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={statusTab === 'locked'}
+            className={`session-tab ${statusTab === 'locked' ? 'active' : ''}`}
+            onClick={() => setStatusTab('locked')}
+          >
+            Đã khóa <span className="session-tab-count">{lockedCount}</span>
+          </button>
+        </div>
+
+        <div className="toolbar-actions">
+          <button
+            type="button"
+            className="btn btn-accent parking-refresh-btn"
             onClick={() => {
-              setShowCreateForm((v) => !v);
+              setShowCreateForm(true);
               setError('');
             }}
           >
-            {showCreateForm ? 'Đóng form thêm' : '+ Thêm khách hàng'}
+            + Thêm khách hàng
+          </button>
+          <button
+            type="button"
+            className="btn btn-soft parking-refresh-btn"
+            onClick={loadCustomers}
+            disabled={loading}
+          >
+            {loading ? 'Đang tải...' : '↻ Làm mới'}
           </button>
         </div>
       </div>
 
-      {/* Form thêm khách hàng mới */}
-      {showCreateForm && (
-        <section className="card">
-          <div className="card-header-row">
-            <div>
-              <h2>Thêm khách hàng & cấp thẻ RFID</h2>
-              <p className="card-subtitle">
-                Tạo đồng thời tài khoản đăng nhập cổng Khách hàng và gán mã thẻ RFID.
-              </p>
-            </div>
-          </div>
-
-          <form onSubmit={handleCreateSubmit} className="form-grid-2">
-            <div className="form-group">
-              <label htmlFor="cust-fullname">Họ và tên *</label>
-              <input
-                id="cust-fullname"
-                type="text"
-                placeholder="VD: Nguyễn Văn An"
-                value={createForm.fullName}
-                onChange={(e) =>
-                  setCreateForm({ ...createForm, fullName: e.target.value })
-                }
-                required
-              />
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="cust-phone">Số điện thoại</label>
-              <input
-                id="cust-phone"
-                type="tel"
-                placeholder="VD: 0901234567"
-                value={createForm.phone}
-                onChange={(e) => setCreateForm({ ...createForm, phone: e.target.value })}
-              />
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="cust-username">Tên đăng nhập *</label>
-              <input
-                id="cust-username"
-                type="text"
-                placeholder="VD: nguyenvanan"
-                value={createForm.username}
-                onChange={(e) =>
-                  setCreateForm({ ...createForm, username: e.target.value })
-                }
-                required
-              />
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="cust-uid">Mã thẻ RFID (UID) *</label>
-              <input
-                id="cust-uid"
-                type="text"
-                placeholder="VD: DEMO-002 hoặc 3A-AB-26-35"
-                value={createForm.uid}
-                onChange={(e) => setCreateForm({ ...createForm, uid: e.target.value })}
-                required
-              />
-            </div>
-
-            <div className="form-group form-col-span-2">
-              <label htmlFor="cust-password">
-                Mật khẩu khởi tạo (tối thiểu 8 ký tự; để trống nếu dùng mật khẩu mặc định của
-                server)
-              </label>
-              <input
-                id="cust-password"
-                type="password"
-                minLength={8}
-                placeholder="Nhập tối thiểu 8 ký tự"
-                value={createForm.password}
-                onChange={(e) =>
-                  setCreateForm({ ...createForm, password: e.target.value })
-                }
-              />
-            </div>
-
-            <div className="form-actions form-col-span-2">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setShowCreateForm(false)}
-                disabled={creating}
-              >
-                Hủy
-              </button>
-              <button type="submit" className="btn btn-primary" disabled={creating}>
-                {creating ? 'Đang lưu...' : 'Tạo khách hàng'}
-              </button>
-            </div>
-          </form>
-        </section>
-      )}
+      {error && <div className="notice-banner notice-danger">{error}</div>}
+      {successMsg && <div className="notice-banner notice-success">{successMsg}</div>}
 
       {/* Bảng danh sách khách hàng */}
-      <section className="card">
-        <div className="card-header-row">
-          <h2>Danh sách khách hàng ({filteredCustomers.length})</h2>
+      <section className="parking-panel">
+        <div className="parking-panel-header">
+          <h2>Danh sách khách hàng</h2>
+          <input
+            type="search"
+            className="panel-search-input"
+            placeholder="Tìm họ tên, SĐT, tài khoản, UID..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
         </div>
 
         <div className="table-responsive">
@@ -360,22 +295,22 @@ export default function AdminCustomersPage() {
                       <div className="action-btn-group">
                         <button
                           type="button"
-                          className="btn btn-small btn-secondary"
+                          className="btn btn-soft btn-table-action"
                           onClick={() => openEditModal(c)}
                         >
                           Sửa
                         </button>
                         <button
                           type="button"
-                          className="btn btn-small btn-secondary"
+                          className="btn btn-soft btn-table-action"
                           onClick={() => openChangeCardModal(c)}
                         >
                           Đổi thẻ
                         </button>
                         <button
                           type="button"
-                          className={`btn btn-small ${
-                            c.locked ? 'btn-primary' : 'btn-danger-outline'
+                          className={`btn btn-table-action ${
+                            c.locked ? 'btn-accent' : 'btn-danger-outline'
                           }`}
                           disabled={togglingCardId === c.id}
                           onClick={() => handleToggleLock(c)}
@@ -402,11 +337,143 @@ export default function AdminCustomersPage() {
         </div>
       </section>
 
+      {/* Modal Thêm khách hàng mới */}
+      {showCreateForm && (
+        <div
+          className="modal-backdrop"
+          onClick={() => !creating && setShowCreateForm(false)}
+        >
+          <div
+            className="modal-card modal-card-wide"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header-row">
+              <h3>Thêm khách hàng mới</h3>
+              <button
+                type="button"
+                className="modal-close-btn"
+                onClick={() => setShowCreateForm(false)}
+                disabled={creating}
+                aria-label="Đóng"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateSubmit} className="modal-form form-grid-2">
+              <div className="form-group">
+                <label htmlFor="cust-fullname">Họ và tên *</label>
+                <input
+                  id="cust-fullname"
+                  type="text"
+                  placeholder="VD: Nguyễn Văn An"
+                  value={createForm.fullName}
+                  onChange={(e) =>
+                    setCreateForm({ ...createForm, fullName: e.target.value })
+                  }
+                  autoFocus
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="cust-phone">Số điện thoại</label>
+                <input
+                  id="cust-phone"
+                  type="tel"
+                  placeholder="VD: 0901234567"
+                  value={createForm.phone}
+                  onChange={(e) =>
+                    setCreateForm({ ...createForm, phone: e.target.value })
+                  }
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="cust-username">Tên đăng nhập *</label>
+                <input
+                  id="cust-username"
+                  type="text"
+                  placeholder="VD: nguyenvanan"
+                  value={createForm.username}
+                  onChange={(e) =>
+                    setCreateForm({ ...createForm, username: e.target.value })
+                  }
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="cust-uid">Mã thẻ RFID (UID) *</label>
+                <input
+                  id="cust-uid"
+                  type="text"
+                  placeholder="VD: DEMO-002 hoặc 3A-AB-26-35"
+                  value={createForm.uid}
+                  onChange={(e) =>
+                    setCreateForm({ ...createForm, uid: e.target.value })
+                  }
+                  required
+                />
+              </div>
+
+              <div className="form-group form-col-span-2">
+                <label htmlFor="cust-password">
+                  Mật khẩu (tối thiểu 8 ký tự, bỏ trống dùng mặc định)
+                </label>
+                <input
+                  id="cust-password"
+                  type="password"
+                  minLength={8}
+                  placeholder="Nhập tối thiểu 8 ký tự"
+                  value={createForm.password}
+                  onChange={(e) =>
+                    setCreateForm({ ...createForm, password: e.target.value })
+                  }
+                />
+              </div>
+
+              <div className="form-actions form-col-span-2">
+                <button
+                  type="button"
+                  className="btn btn-soft btn-small"
+                  onClick={() => setShowCreateForm(false)}
+                  disabled={creating}
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-accent btn-small"
+                  disabled={creating}
+                >
+                  {creating ? 'Đang lưu...' : 'Tạo khách hàng'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Modal Sửa thông tin khách hàng */}
       {editingCustomer && (
-        <div className="modal-backdrop" onClick={() => setEditingCustomer(null)}>
+        <div
+          className="modal-backdrop"
+          onClick={() => !savingEdit && setEditingCustomer(null)}
+        >
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <h3>Sửa thông tin khách hàng #{editingCustomer.id}</h3>
+            <div className="modal-header-row">
+              <h3>Sửa thông tin #{editingCustomer.id}</h3>
+              <button
+                type="button"
+                className="modal-close-btn"
+                onClick={() => setEditingCustomer(null)}
+                disabled={savingEdit}
+                aria-label="Đóng"
+              >
+                ✕
+              </button>
+            </div>
             <p className="card-subtitle">Tài khoản: {editingCustomer.username}</p>
 
             <form onSubmit={handleEditSubmit} className="modal-form">
@@ -437,13 +504,17 @@ export default function AdminCustomersPage() {
               <div className="form-actions">
                 <button
                   type="button"
-                  className="btn btn-secondary"
+                  className="btn btn-soft btn-small"
                   onClick={() => setEditingCustomer(null)}
                   disabled={savingEdit}
                 >
                   Hủy
                 </button>
-                <button type="submit" className="btn btn-primary" disabled={savingEdit}>
+                <button
+                  type="submit"
+                  className="btn btn-accent btn-small"
+                  disabled={savingEdit}
+                >
                   {savingEdit ? 'Đang lưu...' : 'Lưu thay đổi'}
                 </button>
               </div>
@@ -454,11 +525,26 @@ export default function AdminCustomersPage() {
 
       {/* Modal Đổi mã thẻ RFID */}
       {changingCardCustomer && (
-        <div className="modal-backdrop" onClick={() => setChangingCardCustomer(null)}>
+        <div
+          className="modal-backdrop"
+          onClick={() => !savingCard && setChangingCardCustomer(null)}
+        >
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <h3>Đổi thẻ RFID — {changingCardCustomer.full_name}</h3>
+            <div className="modal-header-row">
+              <h3>Đổi thẻ RFID</h3>
+              <button
+                type="button"
+                className="modal-close-btn"
+                onClick={() => setChangingCardCustomer(null)}
+                disabled={savingCard}
+                aria-label="Đóng"
+              >
+                ✕
+              </button>
+            </div>
             <p className="card-subtitle">
-              Thẻ hiện tại: <code className="uid-code">{changingCardCustomer.uid}</code>
+              {changingCardCustomer.full_name} · Thẻ hiện tại:{' '}
+              <code className="uid-code">{changingCardCustomer.uid}</code>
             </p>
 
             <form onSubmit={handleChangeCardSubmit} className="modal-form">
@@ -470,6 +556,7 @@ export default function AdminCustomersPage() {
                   value={newCardUid}
                   onChange={(e) => setNewCardUid(e.target.value)}
                   placeholder="VD: DEMO-009 hoặc 3A-AB-26-35"
+                  autoFocus
                   required
                 />
               </div>
@@ -477,13 +564,17 @@ export default function AdminCustomersPage() {
               <div className="form-actions">
                 <button
                   type="button"
-                  className="btn btn-secondary"
+                  className="btn btn-soft btn-small"
                   onClick={() => setChangingCardCustomer(null)}
                   disabled={savingCard}
                 >
                   Hủy
                 </button>
-                <button type="submit" className="btn btn-primary" disabled={savingCard}>
+                <button
+                  type="submit"
+                  className="btn btn-accent btn-small"
+                  disabled={savingCard}
+                >
                   {savingCard ? 'Đang đổi...' : 'Xác nhận đổi thẻ'}
                 </button>
               </div>
