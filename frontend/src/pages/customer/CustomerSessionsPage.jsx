@@ -25,58 +25,70 @@ export default function CustomerSessionsPage() {
     loadSessions();
   }, [loadSessions]);
 
+  const activeCount = useMemo(
+    () => sessions.filter((s) => s.status === 'active' || !s.checked_out_at).length,
+    [sessions]
+  );
+  const completedCount = sessions.length - activeCount;
+
   const filteredSessions = useMemo(() => {
-    if (statusFilter === 'all') return sessions;
-    return sessions.filter((s) => s.status === statusFilter);
+    if (statusFilter === 'active') {
+      return sessions.filter((s) => s.status === 'active' || !s.checked_out_at);
+    }
+    if (statusFilter === 'completed') {
+      return sessions.filter((s) => s.status !== 'active' && Boolean(s.checked_out_at));
+    }
+    return sessions;
   }, [sessions, statusFilter]);
 
   return (
-    <div className="page-container">
-      {error && <div className="notice-banner notice-danger">{error}</div>}
-
-      <div className="toolbar-row">
-        <div className="segmented-filter">
+    <div className="page-container sessions-page">
+      <div className="parking-toolbar">
+        <div className="session-tabs" role="tablist" aria-label="Lọc trạng thái gửi xe">
           <button
             type="button"
-            className={`seg-btn ${statusFilter === 'all' ? 'active' : ''}`}
+            role="tab"
+            aria-selected={statusFilter === 'all'}
+            className={`session-tab ${statusFilter === 'all' ? 'active' : ''}`}
             onClick={() => setStatusFilter('all')}
           >
-            Tất cả ({sessions.length})
+            Tất cả <span className="session-tab-count">{sessions.length}</span>
           </button>
           <button
             type="button"
-            className={`seg-btn ${statusFilter === 'active' ? 'active' : ''}`}
+            role="tab"
+            aria-selected={statusFilter === 'active'}
+            className={`session-tab ${statusFilter === 'active' ? 'active' : ''}`}
             onClick={() => setStatusFilter('active')}
           >
-            Đang gửi ({sessions.filter((s) => s.status === 'active').length})
+            Đang trong bãi <span className="session-tab-count">{activeCount}</span>
           </button>
           <button
             type="button"
-            className={`seg-btn ${statusFilter === 'completed' ? 'active' : ''}`}
+            role="tab"
+            aria-selected={statusFilter === 'completed'}
+            className={`session-tab ${statusFilter === 'completed' ? 'active' : ''}`}
             onClick={() => setStatusFilter('completed')}
           >
-            Đã ra bãi ({sessions.filter((s) => s.status === 'completed').length})
+            Đã hoàn tất <span className="session-tab-count">{completedCount}</span>
           </button>
         </div>
 
         <button
           type="button"
-          className="btn btn-secondary"
+          className="btn btn-soft parking-refresh-btn"
           onClick={loadSessions}
           disabled={loading}
         >
-          ↻ Làm mới
+          {loading ? 'Đang tải...' : '↻ Làm mới'}
         </button>
       </div>
 
-      <section className="card">
-        <div className="card-header-row">
-          <div>
-            <h2>Lịch sử Check-in / Check-out của bạn</h2>
-            <p className="card-subtitle">
-              Toàn bộ các lượt xe ra/vào gắn với tài khoản và thẻ RFID của bạn.
-            </p>
-          </div>
+      {error && <div className="notice-banner notice-danger">{error}</div>}
+
+      <section className="parking-panel">
+        <div className="parking-panel-header">
+          <h2>Danh sách lượt gửi xe</h2>
         </div>
 
         <div className="table-responsive">
@@ -85,8 +97,8 @@ export default function CustomerSessionsPage() {
               <tr>
                 <th>Mã lượt</th>
                 <th>Mã thẻ (UID)</th>
-                <th>Giờ vào bãi</th>
-                <th>Giờ ra bãi</th>
+                <th>Giờ vào</th>
+                <th>Giờ ra</th>
                 <th>Thời gian gửi</th>
                 <th>Trạng thái</th>
               </tr>
@@ -102,15 +114,21 @@ export default function CustomerSessionsPage() {
                         <code className="uid-code">{s.uid}</code>
                       </td>
                       <td>{formatDateTime(s.checked_in_at)}</td>
-                      <td>{formatDateTime(s.checked_out_at)}</td>
+                      <td>
+                        {isActive ? (
+                          <span className="session-pending-text">Chưa ra</span>
+                        ) : (
+                          formatDateTime(s.checked_out_at)
+                        )}
+                      </td>
                       <td>{formatDuration(s.checked_in_at, s.checked_out_at)}</td>
                       <td>
                         <span
                           className={`badge ${
-                            isActive ? 'badge-warning' : 'badge-success'
+                            isActive ? 'badge-info' : 'badge-success'
                           }`}
                         >
-                          {isActive ? 'Đang trong bãi' : 'Đã ra bãi'}
+                          {isActive ? 'Đang trong bãi' : 'Đã hoàn tất'}
                         </span>
                       </td>
                     </tr>

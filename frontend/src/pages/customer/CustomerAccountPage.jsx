@@ -64,29 +64,28 @@ export default function CustomerAccountPage() {
   };
 
   return (
-    <div className="page-container">
+    <div className="page-container sessions-page">
       {error && <div className="notice-banner notice-danger">{error}</div>}
 
       {profile?.locked && (
         <div className="notice-banner notice-danger">
-          <strong>Cảnh báo thẻ bị khóa:</strong> Thẻ RFID{' '}
-          <code>{profile.uid}</code> của bạn hiện đang bị khóa. Vui lòng liên hệ nhân viên
-          quản lý bãi xe để được hỗ trợ mở khóa.
+          <strong>Thẻ đang bị khóa:</strong> Thẻ RFID <code>{profile.uid}</code> hiện không thể
+          sử dụng. Vui lòng liên hệ nhân viên bãi xe để mở khóa.
         </div>
       )}
 
-      <div className="two-col-layout">
+      <div className="account-grid">
         {/* Thông tin thẻ RFID & Tài khoản */}
-        <section className="card">
-          <div className="card-header-row">
-            <h2>Thẻ RFID & Hồ sơ cá nhân</h2>
+        <section className="parking-panel">
+          <div className="parking-panel-header">
+            <h2>Thông tin tài khoản</h2>
             <button
               type="button"
-              className="btn btn-secondary btn-small"
+              className="btn btn-soft parking-refresh-btn"
               onClick={loadCardInfo}
               disabled={loading}
             >
-              ↻ Làm mới
+              {loading ? 'Đang tải...' : '↻ Làm mới'}
             </button>
           </div>
 
@@ -102,7 +101,7 @@ export default function CustomerAccountPage() {
                 <div className="rfid-card-top">
                   <span className="rfid-chip" aria-hidden="true" />
                   <span className="rfid-status-tag">
-                    {profile.locked ? '🔒 ĐÃ KHÓA' : '● ĐANG HOẠT ĐỘNG'}
+                    {profile.locked ? 'Đã khóa' : 'Đang hoạt động'}
                   </span>
                 </div>
                 <div className="rfid-uid-display">{profile.uid}</div>
@@ -131,20 +130,20 @@ export default function CustomerAccountPage() {
                   <dd>{profile.phone || 'Chưa cập nhật'}</dd>
                 </div>
                 <div className="info-row">
-                  <dt>Mã thẻ RFID (UID)</dt>
+                  <dt>Mã thẻ (UID)</dt>
                   <dd>
                     <code className="uid-code">{profile.uid}</code>
                   </dd>
                 </div>
                 <div className="info-row">
-                  <dt>Tình trạng thẻ</dt>
+                  <dt>Trạng thái thẻ</dt>
                   <dd>
                     <span
                       className={`badge ${
                         profile.locked ? 'badge-danger' : 'badge-success'
                       }`}
                     >
-                      {profile.locked ? 'Đã bị khóa' : 'Đang hoạt động'}
+                      {profile.locked ? 'Đã khóa' : 'Hoạt động'}
                     </span>
                   </dd>
                 </div>
@@ -154,14 +153,9 @@ export default function CustomerAccountPage() {
         </section>
 
         {/* Đổi mật khẩu */}
-        <section className="card">
-          <div className="card-header-row">
-            <div>
-              <h2>Đổi mật khẩu</h2>
-              <p className="card-subtitle">
-                Sau khi đổi mật khẩu, toàn bộ phiên đăng nhập cũ sẽ được đăng xuất để bảo mật.
-              </p>
-            </div>
+        <section className="parking-panel">
+          <div className="parking-panel-header">
+            <h2>Đổi mật khẩu</h2>
           </div>
 
           {pwError && <div className="notice-banner notice-danger">{pwError}</div>}
@@ -181,7 +175,7 @@ export default function CustomerAccountPage() {
             </div>
 
             <div className="form-group">
-              <label htmlFor="pw-new">Mật khẩu mới (tối thiểu 8 ký tự) *</label>
+              <label htmlFor="pw-new">Mật khẩu mới *</label>
               <input
                 id="pw-new"
                 type="password"
@@ -212,7 +206,7 @@ export default function CustomerAccountPage() {
 
             <button
               type="submit"
-              className="btn btn-primary"
+              className="btn btn-accent"
               disabled={changingPw}
             >
               {changingPw ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}

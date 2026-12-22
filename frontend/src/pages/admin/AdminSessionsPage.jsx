@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../../api/client';
 import { formatDateTime, formatDuration } from '../../utils/format';
 
@@ -9,6 +9,9 @@ export default function AdminSessionsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [actionMessage, setActionMessage] = useState('');
+
+  // Tab lọc nhanh theo trạng thái trên danh sách hiện tại
+  const [statusTab, setStatusTab] = useState('all');
 
   // Bộ lọc trên form và bộ lọc đang áp dụng
   const [uidInput, setUidInput] = useState('');
@@ -21,7 +24,8 @@ export default function AdminSessionsPage() {
   });
   const [offset, setOffset] = useState(0);
 
-  // Check-in thủ công (MVP test API)
+  // Check-in thủ công (mở qua popup để gọn giao diện chính)
+  const [showCheckInModal, setShowCheckInModal] = useState(false);
   const [manualUid, setManualUid] = useState('');
   const [checkingIn, setCheckingIn] = useState(false);
   const [checkingOutId, setCheckingOutId] = useState(null);
@@ -83,7 +87,8 @@ export default function AdminSessionsPage() {
     try {
       await api.manualCheckIn(cleanUid);
       setManualUid('');
-      setActionMessage(`Đã ghi nhận check-in thủ công cho thẻ ${cleanUid}.`);
+      setShowCheckInModal(false);
+      setActionMessage(`Đã ghi nhận lượt vào cho thẻ ${cleanUid}.`);
       await loadSessions();
     } catch (err) {
       setError(err.message || 'Check-in thủ công thất bại.');
@@ -109,27 +114,91 @@ export default function AdminSessionsPage() {
 
   const hasFilters = Boolean(appliedFilters.uid || appliedFilters.from || appliedFilters.to);
 
+  const activeCount = useMemo(
+    () => items.filter((s) => s.status === 'active' || !s.checked_out_at).length,
+    [items]
+  );
+  const completedCount = items.length - activeCount;
+
+  const visibleItems = useMemo(() => {
+    if (statusTab === 'active') {
+      return items.filter((s) => s.status === 'active' || !s.checked_out_at);
+    }
+    if (statusTab === 'completed') {
+      return items.filter((s) => s.status !== 'active' && Boolean(s.checked_out_at));
+    }
+    return items;
+  }, [items, statusTab]);
+
   return (
-    <div className="page-container">
+    <div className="page-container sessions-page">
+      <div className="parking-toolbar">
+        <div className="session-tabs" role="tablist" aria-label="Lọc trạng thái lượt gửi">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={statusTab === 'all'}
+            className={`session-tab ${statusTab === 'all' ? 'active' : ''}`}
+            onClick={() => setStatusTab('all')}
+          >
+            Tất cả <span className="session-tab-count">{items.length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={statusTab === 'active'}
+            className={`session-tab ${statusTab === 'active' ? 'active' : ''}`}
+            onClick={() => setStatusTab('active')}
+          >
+            Đang trong bãi <span className="session-tab-count">{activeCount}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={statusTab === 'completed'}
+            className={`session-tab ${statusTab === 'completed' ? 'active' : ''}`}
+            onClick={() => setStatusTab('completed')}
+          >
+            Đã hoàn tất <span className="session-tab-count">{completedCount}</span>
+          </button>
+        </div>
+
+        <div className="toolbar-actions">
+          <button
+            type="button"
+            className="btn btn-accent parking-refresh-btn"
+            onClick={() => {
+              setError('');
+              setShowCheckInModal(true);
+            }}
+          >
+            + Check-in thủ công
+          </button>
+          <button
+            type="button"
+            className="btn btn-soft parking-refresh-btn"
+            onClick={loadSessions}
+            disabled={loading}
+          >
+            {loading ? 'Đang tải...' : '↻ Làm mới'}
+          </button>
+        </div>
+      </div>
+
       {error && <div className="notice-banner notice-danger">{error}</div>}
       {actionMessage && (
         <div className="notice-banner notice-success">{actionMessage}</div>
       )}
 
-      {/* Bộ lọc tìm kiếm theo UID & khoảng ngày */}
-      <section className="card">
-        <div className="card-header-row">
-          <div>
-            <h2>Tìm kiếm & Lọc lịch sử ra/vào</h2>
-            <p className="card-subtitle">
-              Tra cứu theo mã thẻ UID chính xác và khoảng ngày khách check-in.
-            </p>
-          </div>
+      {/* Bảng lịch sử tích hợp bộ lọc gọn gàng */}
+      <section className="parking-panel">
+        <div className="parking-panel-header">
+          <h2>Danh sách lượt gửi xe</h2>
         </div>
 
-        <form onSubmit={handleApplyFilter} className="filter-grid">
-          <div className="form-group">
-            <label htmlFor="filter-uid">Mã thẻ RFID (UID)</label>
+        <form onSubmit={handleApplyFilter} className="session-filter-bar">
+          <div className="session-filter-field session-filter-uid">
+            <label htmlFor="filter-uid">Mã thẻ (UID)</label>
             <input
               id="filter-uid"
               type="text"
@@ -139,7 +208,7 @@ export default function AdminSessionsPage() {
             />
           </div>
 
-          <div className="form-group">
+          <div className="session-filter-field">
             <label htmlFor="filter-from">Từ ngày</label>
             <input
               id="filter-from"
@@ -149,7 +218,7 @@ export default function AdminSessionsPage() {
             />
           </div>
 
-          <div className="form-group">
+          <div className="session-filter-field">
             <label htmlFor="filter-to">Đến ngày</label>
             <input
               id="filter-to"
@@ -159,14 +228,14 @@ export default function AdminSessionsPage() {
             />
           </div>
 
-          <div className="filter-buttons">
-            <button type="submit" className="btn btn-primary" disabled={loading}>
+          <div className="session-filter-actions">
+            <button type="submit" className="btn btn-accent btn-small" disabled={loading}>
               Tìm kiếm
             </button>
             {hasFilters && (
               <button
                 type="button"
-                className="btn btn-secondary"
+                className="btn btn-soft btn-small"
                 onClick={handleClearFilter}
               >
                 Xóa lọc
@@ -174,48 +243,6 @@ export default function AdminSessionsPage() {
             )}
           </div>
         </form>
-      </section>
-
-      {/* Công cụ Check-in thủ công phục vụ test MVP */}
-      <section className="card">
-        <div className="card-header-row">
-          <div>
-            <h2>Ghi nhận lượt vào thủ công (MVP)</h2>
-            <p className="card-subtitle">
-              Dùng để kiểm thử nghiệp vụ phiên gửi xe trên CSDL khi chưa nối MQTT consumer
-              (tự động kiểm tra thẻ lạ, thẻ bị khóa hoặc bãi đầy).
-            </p>
-          </div>
-        </div>
-
-        <form onSubmit={handleManualCheckIn} className="inline-action-form">
-          <input
-            type="text"
-            placeholder="Nhập mã UID thẻ khách hàng (VD: DEMO-001)"
-            value={manualUid}
-            onChange={(e) => setManualUid(e.target.value)}
-            disabled={checkingIn}
-            required
-          />
-          <button type="submit" className="btn btn-primary" disabled={checkingIn}>
-            {checkingIn ? 'Đang xử lý...' : '+ Check-in thủ công'}
-          </button>
-        </form>
-      </section>
-
-      {/* Bảng lịch sử toàn bộ lượt check-in / check-out */}
-      <section className="card">
-        <div className="card-header-row">
-          <h2>Danh sách lượt Check-in / Check-out</h2>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={loadSessions}
-            disabled={loading}
-          >
-            ↻ Làm mới
-          </button>
-        </div>
 
         <div className="table-responsive">
           <table className="data-table">
@@ -232,8 +259,8 @@ export default function AdminSessionsPage() {
               </tr>
             </thead>
             <tbody>
-              {items.length ? (
-                items.map((s) => {
+              {visibleItems.length ? (
+                visibleItems.map((s) => {
                   const isActive = s.status === 'active' || !s.checked_out_at;
                   return (
                     <tr key={s.id}>
@@ -245,12 +272,18 @@ export default function AdminSessionsPage() {
                         <code className="uid-code">{s.uid}</code>
                       </td>
                       <td>{formatDateTime(s.checked_in_at)}</td>
-                      <td>{formatDateTime(s.checked_out_at)}</td>
+                      <td>
+                        {isActive ? (
+                          <span className="session-pending-text">Chưa ra</span>
+                        ) : (
+                          formatDateTime(s.checked_out_at)
+                        )}
+                      </td>
                       <td>{formatDuration(s.checked_in_at, s.checked_out_at)}</td>
                       <td>
                         <span
                           className={`badge ${
-                            isActive ? 'badge-warning' : 'badge-success'
+                            isActive ? 'badge-info' : 'badge-success'
                           }`}
                         >
                           {isActive ? 'Đang trong bãi' : 'Đã hoàn tất'}
@@ -260,7 +293,7 @@ export default function AdminSessionsPage() {
                         {isActive ? (
                           <button
                             type="button"
-                            className="btn btn-small btn-secondary"
+                            className="btn btn-soft btn-table-action"
                             disabled={checkingOutId === s.id}
                             onClick={() => handleManualCheckOut(s)}
                           >
@@ -278,7 +311,7 @@ export default function AdminSessionsPage() {
                   <td colSpan={8} className="empty-cell">
                     {loading
                       ? 'Đang tải lịch sử...'
-                      : 'Không tìm thấy lượt ra/vào nào khớp điều kiện.'}
+                      : 'Không tìm thấy lượt gửi xe nào khớp điều kiện.'}
                   </td>
                 </tr>
               )}
@@ -288,12 +321,12 @@ export default function AdminSessionsPage() {
 
         <div className="pagination-row">
           <span className="muted-text">
-            Hiển thị {items.length} kết quả (Vị trí bắt đầu: {offset + 1})
+            Hiển thị {visibleItems.length} kết quả (Từ mục {offset + 1})
           </span>
           <div className="btn-row">
             <button
               type="button"
-              className="btn btn-secondary btn-small"
+              className="btn btn-soft btn-small"
               disabled={offset === 0 || loading}
               onClick={() => setOffset((o) => Math.max(0, o - PAGE_LIMIT))}
             >
@@ -301,7 +334,7 @@ export default function AdminSessionsPage() {
             </button>
             <button
               type="button"
-              className="btn btn-secondary btn-small"
+              className="btn btn-soft btn-small"
               disabled={items.length < PAGE_LIMIT || loading}
               onClick={() => setOffset((o) => o + PAGE_LIMIT)}
             >
@@ -310,6 +343,63 @@ export default function AdminSessionsPage() {
           </div>
         </div>
       </section>
+
+      {/* Modal Check-in thủ công */}
+      {showCheckInModal && (
+        <div
+          className="modal-backdrop"
+          onClick={() => !checkingIn && setShowCheckInModal(false)}
+        >
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header-row">
+              <h3>Check-in thủ công</h3>
+              <button
+                type="button"
+                className="modal-close-btn"
+                onClick={() => setShowCheckInModal(false)}
+                disabled={checkingIn}
+                aria-label="Đóng"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleManualCheckIn} className="modal-form">
+              <div className="form-group">
+                <label htmlFor="manual-checkin-uid">Mã thẻ RFID (UID)</label>
+                <input
+                  id="manual-checkin-uid"
+                  type="text"
+                  placeholder="VD: DEMO-001 hoặc 3A AB 26 35"
+                  value={manualUid}
+                  onChange={(e) => setManualUid(e.target.value)}
+                  disabled={checkingIn}
+                  autoFocus
+                  required
+                />
+              </div>
+
+              <div className="form-actions">
+                <button
+                  type="button"
+                  className="btn btn-soft btn-small"
+                  onClick={() => setShowCheckInModal(false)}
+                  disabled={checkingIn}
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-accent btn-small"
+                  disabled={checkingIn}
+                >
+                  {checkingIn ? 'Đang xử lý...' : 'Xác nhận vào bãi'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

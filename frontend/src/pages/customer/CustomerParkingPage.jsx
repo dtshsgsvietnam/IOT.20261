@@ -1,12 +1,61 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api/client';
-import ParkingMap from '../../components/ParkingMap';
+import ParkingMap, { summarizeDisplaySlots } from '../../components/ParkingMap';
 import {
   computeAvailableEntries,
-  countFreeSlots,
   formatDateTime,
   formatDuration,
 } from '../../utils/format';
+
+function KpiIcon({ type }) {
+  const props = {
+    width: 22,
+    height: 22,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.9,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    'aria-hidden': true,
+  };
+
+  if (type === 'total') {
+    return (
+      <svg {...props}>
+        <rect x="3" y="3" width="7.5" height="7.5" rx="1.5" />
+        <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5" />
+        <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5" />
+        <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5" />
+      </svg>
+    );
+  }
+  if (type === 'free') {
+    return (
+      <svg {...props}>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M8.5 12.5l2.3 2.3 4.7-5.3" />
+      </svg>
+    );
+  }
+  if (type === 'occupied') {
+    return (
+      <svg {...props}>
+        <path d="M5 17h14v-5l-2-5H7l-2 5v5z" />
+        <circle cx="7.5" cy="17.5" r="1.5" />
+        <circle cx="16.5" cy="17.5" r="1.5" />
+        <path d="M5 12h14" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.8c0 1.6-2.4 2-2.4 3.4" />
+      <circle cx="12" cy="17" r="0.6" fill="currentColor" />
+    </svg>
+  );
+}
 
 export default function CustomerParkingPage() {
   const [data, setData] = useState(null);
@@ -46,24 +95,31 @@ export default function CustomerParkingPage() {
   }, [autoRefresh, fetchParking]);
 
   const available = computeAvailableEntries(data);
-  const freeSlots = countFreeSlots(data);
-  const total = data?.total ?? 3;
+  const displayStats = data ? summarizeDisplaySlots(data.slots) : null;
   const deviceOffline = data?.deviceStatus === 'offline';
-  const isFull = available !== null && available <= 0;
   const isInside = data?.myVehicle === 'inside';
 
   return (
-    <div className="page-container">
-      <div className="toolbar-row">
+    <div className="page-container parking-dashboard">
+      <div className="parking-toolbar">
         <div className="toolbar-meta">
-          {lastFetchedAt && (
-            <span className="muted-text">
-              Cập nhật lần cuối: {formatDateTime(lastFetchedAt)}
-            </span>
+          {data && deviceOffline ? (
+            <div className="inline-offline-notice">
+              <i className="chip-dot" aria-hidden="true" />
+              <span>
+                <strong>Mất kết nối thiết bị</strong>
+              </span>
+            </div>
+          ) : (
+            lastFetchedAt && (
+              <span className="muted-text">
+                Cập nhật: {formatDateTime(lastFetchedAt)}
+              </span>
+            )
           )}
         </div>
         <div className="toolbar-actions">
-          <label className="checkbox-inline">
+          <label className="checkbox-inline parking-control-pill">
             <input
               type="checkbox"
               checked={autoRefresh}
@@ -73,7 +129,7 @@ export default function CustomerParkingPage() {
           </label>
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-soft parking-refresh-btn"
             onClick={() => fetchParking(false)}
             disabled={loading}
           >
@@ -84,95 +140,145 @@ export default function CustomerParkingPage() {
 
       {error && <div className="notice-banner notice-danger">{error}</div>}
 
-      {data && deviceOffline && (
-        <div className="notice-banner notice-warning">
-          <strong>Thiết bị bãi xe đang mất kết nối:</strong> Số chỗ trống và trạng thái các ô đỗ
-          tạm thời chưa cập nhật được theo thời gian thực.
-        </div>
-      )}
-
-      {/* Trạng thái xe của chính khách hàng */}
-      <section
-        className={`vehicle-banner ${
-          isInside ? 'vehicle-inside' : 'vehicle-outside'
-        }`}
-      >
-        <div className="vehicle-banner-icon" aria-hidden="true">
-          {isInside ? '🚗' : '🛣️'}
-        </div>
-        <div className="vehicle-banner-body">
-          <div className="vehicle-banner-label">Trạng thái xe của bạn</div>
-          <div className="vehicle-banner-status">
-            {!data
-              ? 'Đang kiểm tra...'
-              : isInside
-              ? 'Đang đỗ TRONG BÃI'
-              : 'Đang ở NGOÀI BÃI'}
+      {/* Hàng thẻ số ô đỗ */}
+      <section className="parking-kpi-cards" aria-label="Thống kê số ô đỗ">
+        <div className="kpi-tile">
+          <div className="kpi-tile-icon kpi-icon-total">
+            <KpiIcon type="total" />
           </div>
-          {isInside && data?.activeSession && (
-            <div className="vehicle-banner-meta">
-              Giờ vào: <strong>{formatDateTime(data.activeSession.checked_in_at)}</strong> •
-              Đã gửi: <strong>{formatDuration(data.activeSession.checked_in_at)}</strong>
-            </div>
-          )}
-          {!isInside && data && (
-            <div className="vehicle-banner-meta">
-              {available === null
-                ? 'Thiết bị cảm biến đang ngoại tuyến — tạm thời chưa xác định được số chỗ trống.'
-                : available > 0
-                ? `Bãi hiện còn nhận ${available} xe. Bạn có thể quẹt thẻ RFID tại cổng vào.`
-                : 'Bãi hiện đã hết chỗ nhận xe mới.'}
-            </div>
-          )}
+          <div className="kpi-tile-body">
+            <strong className="kpi-tile-value">
+              {displayStats ? displayStats.total : 12}
+            </strong>
+            <span className="kpi-tile-label">Tổng chỗ đỗ</span>
+          </div>
+        </div>
+
+        <div className="kpi-tile">
+          <div className="kpi-tile-icon kpi-icon-free">
+            <KpiIcon type="free" />
+          </div>
+          <div className="kpi-tile-body">
+            <strong className="kpi-tile-value">
+              {displayStats ? displayStats.free : '—'}
+            </strong>
+            <span className="kpi-tile-label">Ô đỗ trống</span>
+          </div>
+        </div>
+
+        <div className="kpi-tile">
+          <div className="kpi-tile-icon kpi-icon-occupied">
+            <KpiIcon type="occupied" />
+          </div>
+          <div className="kpi-tile-body">
+            <strong className="kpi-tile-value">
+              {displayStats ? displayStats.occupied : '—'}
+            </strong>
+            <span className="kpi-tile-label">Ô có xe</span>
+          </div>
+        </div>
+
+        <div className="kpi-tile">
+          <div className="kpi-tile-icon kpi-icon-unknown">
+            <KpiIcon type="unknown" />
+          </div>
+          <div className="kpi-tile-body">
+            <strong className="kpi-tile-value">
+              {displayStats ? displayStats.unknown : '—'}
+            </strong>
+            <span className="kpi-tile-label">Ô không xác định</span>
+          </div>
         </div>
       </section>
 
-      {/* Thống kê số chỗ trống */}
-      <div className="stats-grid stats-grid-3">
-        <div className={`stat-card ${isFull ? 'stat-danger' : 'stat-primary'}`}>
-          <span className="stat-label">Chỗ trống còn nhận</span>
-          <strong className="stat-value">
-            {available !== null ? `${available} / ${total}` : '—'}
-          </strong>
-          <span className="stat-note">
-            {deviceOffline ? 'Thiết bị đang offline' : 'Số xe còn có thể vào cổng'}
-          </span>
-        </div>
+      {/* Khối 2 cột: Dưới trái (to) Khu đỗ xe — Dưới phải (nhỏ) Trạng thái xe của bạn */}
+      <div className="parking-main-grid">
+        <section className="parking-panel">
+          <div className="parking-panel-header">
+            <h2>Khu đỗ xe</h2>
+          </div>
 
-        <div className="stat-card stat-success">
-          <span className="stat-label">Ô đỗ đang trống</span>
-          <strong className="stat-value">
-            {freeSlots !== null ? `${freeSlots} / ${total}` : '—'}
-          </strong>
-          <span className="stat-note">Theo cảm biến hồng ngoại tại ô</span>
-        </div>
+          <div className="parking-panel-body">
+            <ParkingMap slots={data?.slots || []} />
+          </div>
+        </section>
 
-        <div className="stat-card stat-occupied">
-          <span className="stat-label">Ô đỗ đã có xe</span>
-          <strong className="stat-value">
-            {data ? `${data.occupied} / ${total}` : '—'}
-          </strong>
-          <span className="stat-note">
-            {data?.unknown > 0
-              ? `${data.unknown} ô chưa xác định tín hiệu`
-              : 'Tất cả cảm biến hoạt động'}
-          </span>
-        </div>
+        <section className="parking-panel vehicle-status-panel">
+          <div className="parking-panel-header">
+            <h2>Trạng thái xe của bạn</h2>
+            <span
+              className={`gate-pill ${
+                !data
+                  ? 'gate-pill-neutral'
+                  : isInside
+                  ? 'gate-pill-inside'
+                  : 'gate-pill-neutral'
+              }`}
+            >
+              {!data ? 'Đang tải' : isInside ? 'Trong bãi' : 'Ngoài bãi'}
+            </span>
+          </div>
+
+          <div className="vehicle-ring-stage">
+            <div
+              className={`vehicle-ring ${
+                !data
+                  ? 'ring-neutral'
+                  : isInside
+                  ? 'ring-inside'
+                  : 'ring-outside'
+              }`}
+            >
+              <div className="vehicle-ring-inner">
+                <svg
+                  className="vehicle-ring-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 17h14v-5l-2-5H7l-2 5v5z" />
+                  <circle cx="7.5" cy="17.5" r="1.5" />
+                  <circle cx="16.5" cy="17.5" r="1.5" />
+                  <path d="M5 12h14" />
+                </svg>
+                <div className="vehicle-ring-title">
+                  {!data ? '...' : isInside ? 'Trong bãi' : 'Ngoài bãi'}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="vehicle-detail-list">
+            {isInside && data?.activeSession ? (
+              <>
+                <div className="vehicle-detail-row">
+                  <span>Giờ vào cổng</span>
+                  <strong>{formatDateTime(data.activeSession.checked_in_at)}</strong>
+                </div>
+                <div className="vehicle-detail-row">
+                  <span>Thời gian đã gửi</span>
+                  <strong>{formatDuration(data.activeSession.checked_in_at)}</strong>
+                </div>
+              </>
+            ) : (
+              <div className="vehicle-detail-row">
+                <span>Tình trạng bãi</span>
+                <strong>
+                  {available === null
+                    ? 'Chưa xác định'
+                    : available > 0
+                    ? `Còn nhận ${available} xe`
+                    : 'Hết chỗ'}
+                </strong>
+              </div>
+            )}
+          </div>
+        </section>
       </div>
-
-      {/* Sơ đồ bãi đỗ */}
-      <section className="card">
-        <div className="card-header-row">
-          <div>
-            <h2>Sơ đồ vị trí ô đỗ trong bãi</h2>
-            <p className="card-subtitle">
-              Quan sát ô màu xanh lá để chọn vị trí đỗ nhanh khi xe vào bãi.
-            </p>
-          </div>
-        </div>
-
-        <ParkingMap slots={data?.slots || []} />
-      </section>
     </div>
   );
 }

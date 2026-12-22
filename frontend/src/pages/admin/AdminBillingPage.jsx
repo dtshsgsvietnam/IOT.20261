@@ -7,6 +7,52 @@ import {
 } from '../../utils/billingStore';
 import { formatDateTime, formatDuration } from '../../utils/format';
 
+function BillingKpiIcon({ type }) {
+  const props = {
+    width: 22,
+    height: 22,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.9,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    'aria-hidden': true,
+  };
+
+  if (type === 'paid') {
+    return (
+      <svg {...props}>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M8.5 12.5l2.3 2.3 4.7-5.3" />
+      </svg>
+    );
+  }
+  if (type === 'unpaid') {
+    return (
+      <svg {...props}>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </svg>
+    );
+  }
+  if (type === 'pending') {
+    return (
+      <svg {...props}>
+        <rect x="3" y="5.5" width="18" height="13" rx="2.5" />
+        <path d="M3 10h18" />
+        <path d="M7.5 14.5h3" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...props}>
+      <path d="M12 3v18" />
+      <path d="M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 3 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3" />
+    </svg>
+  );
+}
+
 export default function AdminBillingPage() {
   const [invoices, setInvoices] = useState([]);
   const [pricingForm, setPricingForm] = useState(null);
@@ -47,7 +93,7 @@ export default function AdminBillingPage() {
     try {
       const res = await updatePricingConfig(pricingForm);
       setPricingForm(res.pricing);
-      setSuccessMsg('Đã lưu cài đặt bảng giá và cập nhật lại toàn bộ hóa đơn chưa thu.');
+      setSuccessMsg('Đã lưu cài đặt bảng giá và cập nhật lại hóa đơn chưa thu.');
       setShowPricingEditor(false);
       await loadBilling();
     } catch (err) {
@@ -67,7 +113,7 @@ export default function AdminBillingPage() {
         invoice.paymentStatus === 'pending_confirm' ? 'Chuyển khoản QR' : 'Tiền mặt / QR'
       );
       setSuccessMsg(
-        `Đã xác nhận thu ${formatCurrencyVnd(invoice.amount)} cho hóa đơn ${invoice.invoiceCode} (${invoice.customerName}).`
+        `Đã xác nhận thu ${formatCurrencyVnd(invoice.amount)} cho hóa đơn ${invoice.invoiceCode}.`
       );
       await loadBilling();
     } catch (err) {
@@ -112,262 +158,126 @@ export default function AdminBillingPage() {
   }, [invoices, statusFilter, searchQuery]);
 
   return (
-    <div className="page-container">
-      {error && <div className="notice-banner notice-danger">{error}</div>}
-      {successMsg && <div className="notice-banner notice-success">{successMsg}</div>}
-
+    <div className="page-container parking-dashboard">
       {/* Thống kê tổng hợp thu phí */}
-      <div className="stats-grid">
-        <div className="stat-card stat-success">
-          <span className="stat-label">Tổng doanh thu đã thu</span>
-          <strong className="stat-value">{formatCurrencyVnd(stats.paidTotal)}</strong>
-          <span className="stat-note">{stats.paidCount} hóa đơn đã hoàn tất</span>
-        </div>
-
-        <div className="stat-card stat-occupied">
-          <span className="stat-label">Công nợ chờ thu</span>
-          <strong className="stat-value">{formatCurrencyVnd(stats.unpaidTotal)}</strong>
-          <span className="stat-note">{stats.unpaidCount} hóa đơn chưa xác nhận</span>
-        </div>
-
-        <div className="stat-card stat-primary">
-          <span className="stat-label">Khách báo đã chuyển khoản</span>
-          <strong className="stat-value">{stats.pendingConfirmCount}</strong>
-          <span className="stat-note">Cần kiểm tra & xác nhận thu tiền</span>
-        </div>
-
-        <div className="stat-card stat-neutral">
-          <span className="stat-label">Biểu phí đang áp dụng</span>
-          <strong className="stat-value" style={{ fontSize: '1.2rem' }}>
-            {pricingForm?.mode === 'flat'
-              ? `${formatCurrencyVnd(pricingForm.flatFee)} / lượt`
-              : `${formatCurrencyVnd(pricingForm?.firstHourFee || 5000)} / giờ`}
-          </strong>
-          <span className="stat-note">
-            Miễn phí ≤ {pricingForm?.graceMinutes ?? 5} phút đầu
-          </span>
-        </div>
-      </div>
-
-      {/* Thanh công cụ & nút mở Cài đặt bảng giá */}
-      <div className="toolbar-row">
-        <div className="toolbar-actions">
-          <div className="segmented-filter">
-            <button
-              type="button"
-              className={`seg-btn ${statusFilter === 'all' ? 'active' : ''}`}
-              onClick={() => setStatusFilter('all')}
-            >
-              Tất cả ({invoices.length})
-            </button>
-            <button
-              type="button"
-              className={`seg-btn ${statusFilter === 'unpaid' ? 'active' : ''}`}
-              onClick={() => setStatusFilter('unpaid')}
-            >
-              Chờ thu ({stats.unpaidCount})
-            </button>
-            <button
-              type="button"
-              className={`seg-btn ${statusFilter === 'paid' ? 'active' : ''}`}
-              onClick={() => setStatusFilter('paid')}
-            >
-              Đã thu ({stats.paidCount})
-            </button>
+      <section className="parking-kpi-cards" aria-label="Thống kê thanh toán">
+        <div className="kpi-tile">
+          <div className="kpi-tile-icon kpi-icon-free">
+            <BillingKpiIcon type="paid" />
           </div>
+          <div className="kpi-tile-body">
+            <strong className="kpi-tile-value kpi-value-money">
+              {formatCurrencyVnd(stats.paidTotal)}
+            </strong>
+            <span className="kpi-tile-label">Đã thu</span>
+          </div>
+        </div>
 
-          <input
-            type="search"
-            className="search-input"
-            placeholder="Tìm theo mã HĐ, tên khách, UID..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
+        <div className="kpi-tile">
+          <div className="kpi-tile-icon kpi-icon-warning">
+            <BillingKpiIcon type="unpaid" />
+          </div>
+          <div className="kpi-tile-body">
+            <strong className="kpi-tile-value kpi-value-money">
+              {formatCurrencyVnd(stats.unpaidTotal)}
+            </strong>
+            <span className="kpi-tile-label">Chờ thu</span>
+          </div>
+        </div>
+
+        <div className="kpi-tile">
+          <div className="kpi-tile-icon kpi-icon-occupied">
+            <BillingKpiIcon type="pending" />
+          </div>
+          <div className="kpi-tile-body">
+            <strong className="kpi-tile-value">{stats.pendingConfirmCount}</strong>
+            <span className="kpi-tile-label">Báo đã CK</span>
+          </div>
+        </div>
+
+        <div className="kpi-tile">
+          <div className="kpi-tile-icon kpi-icon-total">
+            <BillingKpiIcon type="rate" />
+          </div>
+          <div className="kpi-tile-body">
+            <strong className="kpi-tile-value kpi-value-money">
+              {pricingForm?.mode === 'flat'
+                ? formatCurrencyVnd(pricingForm.flatFee)
+                : formatCurrencyVnd(pricingForm?.firstHourFee || 5000)}
+            </strong>
+            <span className="kpi-tile-label">
+              {pricingForm?.mode === 'flat' ? 'Giá / lượt' : 'Giá giờ đầu'}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* Thanh công cụ */}
+      <div className="parking-toolbar">
+        <div className="session-tabs" role="tablist" aria-label="Lọc trạng thái hóa đơn">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={statusFilter === 'all'}
+            className={`session-tab ${statusFilter === 'all' ? 'active' : ''}`}
+            onClick={() => setStatusFilter('all')}
+          >
+            Tất cả <span className="session-tab-count">{invoices.length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={statusFilter === 'unpaid'}
+            className={`session-tab ${statusFilter === 'unpaid' ? 'active' : ''}`}
+            onClick={() => setStatusFilter('unpaid')}
+          >
+            Chờ thu <span className="session-tab-count">{stats.unpaidCount}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={statusFilter === 'paid'}
+            className={`session-tab ${statusFilter === 'paid' ? 'active' : ''}`}
+            onClick={() => setStatusFilter('paid')}
+          >
+            Đã thu <span className="session-tab-count">{stats.paidCount}</span>
+          </button>
         </div>
 
         <div className="toolbar-actions">
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-accent parking-refresh-btn"
+            onClick={() => setShowPricingEditor(true)}
+            disabled={!pricingForm}
+          >
+            Cài đặt bảng giá
+          </button>
+          <button
+            type="button"
+            className="btn btn-soft parking-refresh-btn"
             onClick={loadBilling}
             disabled={loading}
           >
-            ↻ Làm mới
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => setShowPricingEditor((v) => !v)}
-          >
-            {showPricingEditor ? 'Đóng cài đặt giá' : '⚙️ Cài đặt bảng giá & QR'}
+            {loading ? 'Đang tải...' : '↻ Làm mới'}
           </button>
         </div>
       </div>
 
-      {/* Panel cài đặt bảng giá & tài khoản QR */}
-      {showPricingEditor && pricingForm && (
-        <section className="card">
-          <div className="card-header-row">
-            <div>
-              <h2>Cài đặt bảng giá gửi xe & Tài khoản nhận QR</h2>
-              <p className="card-subtitle">
-                Áp dụng chung cho tính phí hóa đơn Admin và hiển thị mã QR bên cổng Khách hàng.
-              </p>
-            </div>
-          </div>
-
-          <form onSubmit={handleSavePricing} className="form-grid-2">
-            <div className="form-group">
-              <label htmlFor="price-mode">Phương thức tính phí</label>
-              <select
-                id="price-mode"
-                value={pricingForm.mode}
-                onChange={(e) =>
-                  setPricingForm({ ...pricingForm, mode: e.target.value })
-                }
-              >
-                <option value="hourly">Tính theo giờ (làm tròn lên theo block 1h)</option>
-                <option value="flat">Đồng giá theo lượt ra/vào</option>
-              </select>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="price-grace">Thời gian miễn phí đầu (phút)</label>
-              <input
-                id="price-grace"
-                type="number"
-                min={0}
-                max={120}
-                value={pricingForm.graceMinutes}
-                onChange={(e) =>
-                  setPricingForm({ ...pricingForm, graceMinutes: e.target.value })
-                }
-                required
-              />
-            </div>
-
-            {pricingForm.mode === 'hourly' ? (
-              <>
-                <div className="form-group">
-                  <label htmlFor="price-first">Giá 1 giờ đầu tiên (VNĐ)</label>
-                  <input
-                    id="price-first"
-                    type="number"
-                    min={0}
-                    step={1000}
-                    value={pricingForm.firstHourFee}
-                    onChange={(e) =>
-                      setPricingForm({ ...pricingForm, firstHourFee: e.target.value })
-                    }
-                    required
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label htmlFor="price-next">Giá mỗi giờ tiếp theo (VNĐ)</label>
-                  <input
-                    id="price-next"
-                    type="number"
-                    min={0}
-                    step={1000}
-                    value={pricingForm.nextHourFee}
-                    onChange={(e) =>
-                      setPricingForm({ ...pricingForm, nextHourFee: e.target.value })
-                    }
-                    required
-                  />
-                </div>
-              </>
-            ) : (
-              <div className="form-group form-col-span-2">
-                <label htmlFor="price-flat">Mức phí đồng giá mỗi lượt (VNĐ)</label>
-                <input
-                  id="price-flat"
-                  type="number"
-                  min={0}
-                  step={1000}
-                  value={pricingForm.flatFee}
-                  onChange={(e) =>
-                    setPricingForm({ ...pricingForm, flatFee: e.target.value })
-                  }
-                  required
-                />
-              </div>
-            )}
-
-            <div className="form-group">
-              <label htmlFor="qr-bank">Ngân hàng nhận QR (Mã VietQR)</label>
-              <select
-                id="qr-bank"
-                value={pricingForm.bankId}
-                onChange={(e) =>
-                  setPricingForm({ ...pricingForm, bankId: e.target.value })
-                }
-              >
-                <option value="MB">MB Bank (MB)</option>
-                <option value="VCB">Vietcombank (VCB)</option>
-                <option value="BIDV">BIDV</option>
-                <option value="CTG">VietinBank (CTG)</option>
-                <option value="TCB">Techcombank (TCB)</option>
-                <option value="ACB">ACB</option>
-              </select>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="qr-acc">Số tài khoản nhận tiền</label>
-              <input
-                id="qr-acc"
-                type="text"
-                value={pricingForm.accountNo}
-                onChange={(e) =>
-                  setPricingForm({ ...pricingForm, accountNo: e.target.value })
-                }
-                required
-              />
-            </div>
-
-            <div className="form-group form-col-span-2">
-              <label htmlFor="qr-name">Tên chủ tài khoản</label>
-              <input
-                id="qr-name"
-                type="text"
-                value={pricingForm.accountName}
-                onChange={(e) =>
-                  setPricingForm({
-                    ...pricingForm,
-                    accountName: e.target.value.toUpperCase(),
-                  })
-                }
-                required
-              />
-            </div>
-
-            <div className="form-actions form-col-span-2">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setShowPricingEditor(false)}
-              >
-                Hủy
-              </button>
-              <button type="submit" className="btn btn-primary" disabled={savingPricing}>
-                {savingPricing ? 'Đang lưu...' : 'Lưu cài đặt bảng giá'}
-              </button>
-            </div>
-          </form>
-        </section>
-      )}
+      {error && <div className="notice-banner notice-danger">{error}</div>}
+      {successMsg && <div className="notice-banner notice-success">{successMsg}</div>}
 
       {/* Bảng danh sách hóa đơn */}
-      <section className="card">
-        <div className="card-header-row">
-          <div>
-            <h2>Danh sách hóa đơn gửi xe ({filteredInvoices.length})</h2>
-            <p className="card-subtitle">
-              Tự động tổng hợp từ các lượt gửi xe và biểu phí hiện hành. Bấm xác nhận khi đã thu
-              tiền mặt hoặc nhận chuyển khoản QR.
-            </p>
-          </div>
+      <section className="parking-panel">
+        <div className="parking-panel-header">
+          <h2>Danh sách hóa đơn</h2>
+          <input
+            type="search"
+            className="panel-search-input"
+            placeholder="Tìm mã HĐ, khách hàng, UID..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
         </div>
 
         <div className="table-responsive">
@@ -375,11 +285,11 @@ export default function AdminBillingPage() {
             <thead>
               <tr>
                 <th>Mã HĐ</th>
-                <th>Khách hàng / Thẻ</th>
-                <th>Thời gian vào — ra</th>
-                <th>Thời lượng & Diễn giải</th>
+                <th>Khách hàng</th>
+                <th>Thời gian</th>
+                <th>Thời lượng</th>
                 <th>Số tiền</th>
-                <th>Trạng thái thu</th>
+                <th>Trạng thái</th>
                 <th>Thao tác</th>
               </tr>
             </thead>
@@ -392,7 +302,7 @@ export default function AdminBillingPage() {
                     <tr key={inv.sessionId}>
                       <td>
                         <strong>{inv.invoiceCode}</strong>
-                        <div className="muted-text">
+                        <div className="table-subtext">
                           {inv.sessionStatus === 'active' ? 'Đang gửi' : 'Đã ra bãi'}
                         </div>
                       </td>
@@ -404,8 +314,13 @@ export default function AdminBillingPage() {
                       </td>
                       <td>
                         <div>Vào: {formatDateTime(inv.checkedInAt)}</div>
-                        <div className="muted-text">
-                          Ra: {formatDateTime(inv.checkedOutAt)}
+                        <div className="table-subtext">
+                          Ra:{' '}
+                          {inv.checkedOutAt ? (
+                            formatDateTime(inv.checkedOutAt)
+                          ) : (
+                            <span className="session-pending-text">Chưa ra</span>
+                          )}
                         </div>
                       </td>
                       <td>
@@ -414,7 +329,7 @@ export default function AdminBillingPage() {
                             {formatDuration(inv.checkedInAt, inv.checkedOutAt)}
                           </strong>
                         </div>
-                        <div className="muted-text">{inv.breakdown}</div>
+                        <div className="table-subtext">{inv.breakdown}</div>
                       </td>
                       <td>
                         <strong className="price-highlight">
@@ -424,32 +339,30 @@ export default function AdminBillingPage() {
                       <td>
                         {isPaid ? (
                           <div>
-                            <span className="badge badge-success">✓ Đã thu tiền</span>
+                            <span className="badge badge-success">Đã thu</span>
                             {inv.paidAt && (
-                              <div className="muted-text" style={{ marginTop: 4 }}>
+                              <div className="table-subtext" style={{ marginTop: 4 }}>
                                 {formatDateTime(inv.paidAt)}
                               </div>
                             )}
                           </div>
                         ) : isPending ? (
-                          <span className="badge badge-warning">
-                            ● Khách báo đã CK QR
-                          </span>
+                          <span className="badge badge-warning">Chờ xác nhận CK</span>
                         ) : (
-                          <span className="badge badge-danger">Chưa thu tiền</span>
+                          <span className="badge badge-danger">Chưa thu</span>
                         )}
                       </td>
                       <td>
                         {!isPaid ? (
                           <button
                             type="button"
-                            className="btn btn-primary btn-small"
+                            className="btn btn-accent btn-table-action"
                             disabled={confirmingId === inv.sessionId}
                             onClick={() => handleConfirmPaid(inv)}
                           >
                             {confirmingId === inv.sessionId
                               ? 'Đang lưu...'
-                              : '✓ Xác nhận đã thu'}
+                              : 'Xác nhận thu'}
                           </button>
                         ) : (
                           <span className="muted-text">
@@ -473,6 +386,177 @@ export default function AdminBillingPage() {
           </table>
         </div>
       </section>
+
+      {/* Modal Cài đặt bảng giá & tài khoản QR */}
+      {showPricingEditor && pricingForm && (
+        <div
+          className="modal-backdrop"
+          onClick={() => !savingPricing && setShowPricingEditor(false)}
+        >
+          <div
+            className="modal-card modal-card-wide"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header-row">
+              <h3>Cài đặt bảng giá & QR</h3>
+              <button
+                type="button"
+                className="modal-close-btn"
+                onClick={() => setShowPricingEditor(false)}
+                disabled={savingPricing}
+                aria-label="Đóng"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSavePricing} className="modal-form form-grid-2">
+              <div className="form-group">
+                <label htmlFor="price-mode">Phương thức tính phí</label>
+                <select
+                  id="price-mode"
+                  value={pricingForm.mode}
+                  onChange={(e) =>
+                    setPricingForm({ ...pricingForm, mode: e.target.value })
+                  }
+                >
+                  <option value="hourly">Tính theo giờ (làm tròn block 1h)</option>
+                  <option value="flat">Đồng giá theo lượt</option>
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="price-grace">Miễn phí đầu (phút)</label>
+                <input
+                  id="price-grace"
+                  type="number"
+                  min={0}
+                  max={120}
+                  value={pricingForm.graceMinutes}
+                  onChange={(e) =>
+                    setPricingForm({ ...pricingForm, graceMinutes: e.target.value })
+                  }
+                  required
+                />
+              </div>
+
+              {pricingForm.mode === 'hourly' ? (
+                <>
+                  <div className="form-group">
+                    <label htmlFor="price-first">Giá giờ đầu (VNĐ)</label>
+                    <input
+                      id="price-first"
+                      type="number"
+                      min={0}
+                      step={1000}
+                      value={pricingForm.firstHourFee}
+                      onChange={(e) =>
+                        setPricingForm({ ...pricingForm, firstHourFee: e.target.value })
+                      }
+                      required
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="price-next">Giá giờ tiếp theo (VNĐ)</label>
+                    <input
+                      id="price-next"
+                      type="number"
+                      min={0}
+                      step={1000}
+                      value={pricingForm.nextHourFee}
+                      onChange={(e) =>
+                        setPricingForm({ ...pricingForm, nextHourFee: e.target.value })
+                      }
+                      required
+                    />
+                  </div>
+                </>
+              ) : (
+                <div className="form-group form-col-span-2">
+                  <label htmlFor="price-flat">Đồng giá mỗi lượt (VNĐ)</label>
+                  <input
+                    id="price-flat"
+                    type="number"
+                    min={0}
+                    step={1000}
+                    value={pricingForm.flatFee}
+                    onChange={(e) =>
+                      setPricingForm({ ...pricingForm, flatFee: e.target.value })
+                    }
+                    required
+                  />
+                </div>
+              )}
+
+              <div className="form-group">
+                <label htmlFor="qr-bank">Ngân hàng nhận QR</label>
+                <select
+                  id="qr-bank"
+                  value={pricingForm.bankId}
+                  onChange={(e) =>
+                    setPricingForm({ ...pricingForm, bankId: e.target.value })
+                  }
+                >
+                  <option value="MB">MB Bank (MB)</option>
+                  <option value="VCB">Vietcombank (VCB)</option>
+                  <option value="BIDV">BIDV</option>
+                  <option value="CTG">VietinBank (CTG)</option>
+                  <option value="TCB">Techcombank (TCB)</option>
+                  <option value="ACB">ACB</option>
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="qr-acc">Số tài khoản</label>
+                <input
+                  id="qr-acc"
+                  type="text"
+                  value={pricingForm.accountNo}
+                  onChange={(e) =>
+                    setPricingForm({ ...pricingForm, accountNo: e.target.value })
+                  }
+                  required
+                />
+              </div>
+
+              <div className="form-group form-col-span-2">
+                <label htmlFor="qr-name">Tên chủ tài khoản</label>
+                <input
+                  id="qr-name"
+                  type="text"
+                  value={pricingForm.accountName}
+                  onChange={(e) =>
+                    setPricingForm({
+                      ...pricingForm,
+                      accountName: e.target.value.toUpperCase(),
+                    })
+                  }
+                  required
+                />
+              </div>
+
+              <div className="form-actions form-col-span-2">
+                <button
+                  type="button"
+                  className="btn btn-soft btn-small"
+                  onClick={() => setShowPricingEditor(false)}
+                  disabled={savingPricing}
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-accent btn-small"
+                  disabled={savingPricing}
+                >
+                  {savingPricing ? 'Đang lưu...' : 'Lưu cài đặt'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
