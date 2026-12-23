@@ -85,9 +85,9 @@
 const int IR_DETECTED_LEVEL = LOW;
 
 // Servo angles. If a barrier turns the wrong way, swap its CLOSED/OPEN values.
-const int SERVO_IN_CLOSED  = 0;
+const int SERVO_IN_CLOSED  = 180;
 const int SERVO_IN_OPEN    = 90;
-const int SERVO_OUT_CLOSED = 0;
+const int SERVO_OUT_CLOSED = 180;
 const int SERVO_OUT_OPEN   = 90;
 
 // Timing (ms)
