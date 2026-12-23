@@ -40,6 +40,9 @@ Firmware publish đúng như mô tả dưới đây; backend phải subscribe v�
 | `parking/access/passed` | Thiết bị → Server | Không | Xe đã thực sự đi qua cổng sau khi barie mở |
 | `parking/lot/summary` | Thiết bị → Server | **Có** | Có xe đi qua cổng; lệnh Serial `x`; sau mỗi lần kết nối; định kỳ 30 giây (heartbeat) |
 | `parking/device/<id>/status` | Thiết bị / Broker → Server | **Có** | `online` khi kết nối; `offline` do broker gửi thay khi thiết bị mất kết nối (Last Will) |
+| `parking/device/<id>/barrier/command` | Backend → Thiết bị | Không | Admin gửi lệnh mở/đóng một cổng |
+| `parking/device/<id>/barrier/ack` | Thiết bị → Backend | Không | Chấp nhận hoặc từ chối lệnh, theo `id` |
+| `parking/device/<id>/barrier/<in|out>/state` | Thiết bị → Backend | **Có** | Trạng thái thực của hai barrier, gửi lại khi kết nối |
 
 ---
 
@@ -155,6 +158,8 @@ parking/access/event
 parking/access/passed
 parking/lot/summary
 parking/device/+/status
+parking/device/+/barrier/ack
+parking/device/+/barrier/+/state
 ```
 
 Hoặc gọn hơn là `parking/#` rồi phân loại theo topic. Ký tự `+` khớp đúng một cấp
@@ -211,26 +216,34 @@ Hợp đồng được thiết kế để mở rộng mà **không phá vỡ** p
 | Thêm ô đỗ (ví dụ ô 4) | Dùng lại topic `parking/slot/4/state`, cùng payload. `capacity` trong summary tăng theo. Backend dùng `+` nên không cần sửa. |
 | Thêm loại cảm biến mới | Tạo nhóm topic mới theo mẫu `parking/<loại>/<id>/<state\|event>` |
 | Thêm ESP32 thứ hai | `DEVICE_ID` mới (ví dụ `esp32-02`); trường `device` trong payload cho biết tin đến từ thiết bị nào |
-| Gửi lệnh xuống thiết bị (thẻ, barrier) | Chưa triển khai, **dự kiến sẽ có**. Xem mục 6.1 |
+| Gửi lệnh xuống barrier | Đã triển khai qua MQTT, xem mục 6.1 |
+| Đồng bộ danh sách thẻ | Chưa triển khai; danh sách vẫn ở firmware |
 
 Quy tắc chọn **retained**: nếu tin mô tả **trạng thái hiện tại** (cái gì đang là) thì retained;
 nếu tin mô tả **một việc vừa xảy ra** (sự kiện) thì không retained.
 
-### 6.1. Dự kiến: web quản lý thẻ và điều khiển barie (chưa triển khai)
+### 6.1. Điều khiển barrier từ web
 
-Khả năng cao sẽ có thêm chiều **Server → Thiết bị**, để:
+Admin gọi `POST /api/admin/barriers` với `{ "gate": "in", "action": "open" }` (hoặc `out` / `close`). Backend kiểm tra quyền, broker và thiết bị online, rồi publish QoS 1, **không retained**:
 
-- thêm, khoá, mở khoá thẻ trên web thì cổng áp dụng theo;
-- mở barie từ web.
+```text
+Topic: parking/device/esp32-01/barrier/command
+Payload: {"id":"550e8400-e29b-41d4-a716-446655440000","gate":"in","action":"open"}
+```
 
-**Hiện tại thiết bị chưa nhận tin nào.** Danh sách thẻ nằm cố định trong firmware (`ALLOWED_UIDS`),
-nên khoá thẻ trên web **không** có tác dụng ở cổng, và check-in/check-out bằng tay trên web
-**không** đổi trạng thái thẻ trong thiết bị.
+ESP32 nhận ở network task, chuyển lệnh sang hàng đợi main loop. Nó trả lời:
 
-Topic và payload chiều xuống sẽ được viết vào tài liệu này **trước khi code**. Cách làm cụ thể
-(gửi danh sách thẻ xuống thiết bị, hay server quyết định từng lần quẹt) chưa chốt.
+```text
+Topic: parking/device/esp32-01/barrier/ack
+Payload: {"id":"550e8400-e29b-41d4-a716-446655440000","gate":"in","action":"open","status":"accepted","reason":"queued","device":"esp32-01","uptime":120}
+```
 
-Trong lúc chờ, backend có thể:
+`status` là `accepted` hoặc `rejected`; lý do từ chối gồm `busy`, `full`, `obstacle`. ACK chỉ xác nhận lệnh được nhận/chấp thuận. Trạng thái chuyển động thực tế được publish **retained** tại `parking/device/<id>/barrier/<in|out>/state`:
 
-- Coi bảng thẻ trong database là nơi quản lý thẻ (thêm, khoá). Tạm thời nhập UID trùng với `ALLOWED_UIDS` trong firmware.
-- Làm sẵn giao diện và API quản lý thẻ; khi có chiều xuống chỉ cần thêm bước publish.
+```json
+{"gate":"in","state":"opening","device":"esp32-01","uptime":120}
+```
+
+`state` là `closed`, `opening`, `open`, `wait_close`, `closing`. Lệnh đóng bị từ chối khi IR cổng còn phát hiện xe. Firmware vẫn tự đóng sau khi xe qua hoặc 10 giây không thấy xe; backend/web không tự giả lập việc đóng. Mở cổng vào bằng web vẫn kiểm tra bãi đầy theo số xe của firmware. Mở thủ công thành công và có xe qua sẽ gửi `access/passed` với UID rỗng, được tính là xe không thẻ.
+
+Thẻ RFID vẫn nằm trong `ALLOWED_UIDS` của firmware. API thêm/khóa/đổi thẻ trên web chưa truyền quyền xuống cổng; UID cần được cập nhật ở cả hai nơi cho demo. Broker hiện cho phép kết nối anonymous trên LAN lớp học, vì vậy chỉ chạy lệnh barrier trên mạng tin cậy; khi triển khai ngoài LAN cần xác thực broker và TLS.

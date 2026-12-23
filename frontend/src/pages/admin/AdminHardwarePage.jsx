@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../../api/client';
 import { useRealtime } from '../../context/RealtimeContext';
-import { loadBarrierState } from '../../utils/billingStore';
 import { SLOT_STATE_META, formatDateTime } from '../../utils/format';
 
 function HardwareKpiIcon({ type }) {
@@ -139,13 +138,13 @@ function buildHardwareInventory(parkingData, primaryDevice, barriers, forcedOffl
       category: 'barrier',
       categoryLabel: 'Barie',
       pinOrBus: 'PWM GPIO25 · Cảm biến an toàn IR1 (GPIO32)',
-      mqttTopic: 'parking/access/passed (gate: "in")',
+      mqttTopic: 'parking/device/esp32-01/barrier/in/state',
       online: nodeOnline,
-      gateState: barriers.in?.state === 'open' ? 'open' : 'closed',
+      gateState: barriers.in?.state || 'unknown',
       detail:
         barriers.in?.state === 'open'
           ? 'Thanh chắn đang MỞ (90°) — chống hạ khi IR1 còn thấy xe'
-          : 'Thanh chắn đang ĐÓNG (0°) — sẵn sàng đón xe vào',
+          : barriers.in?.state === 'closed' ? 'Thanh chắn đang ĐÓNG — sẵn sàng đón xe vào' : 'Chưa xác định trạng thái cổng vào từ ESP32',
       updatedAt: barriers.in?.updatedAt || lastSeen,
     },
     {
@@ -155,13 +154,13 @@ function buildHardwareInventory(parkingData, primaryDevice, barriers, forcedOffl
       category: 'barrier',
       categoryLabel: 'Barie',
       pinOrBus: 'PWM GPIO26 · Cảm biến an toàn IR2 (GPIO33)',
-      mqttTopic: 'parking/access/passed (gate: "out")',
+      mqttTopic: 'parking/device/esp32-01/barrier/out/state',
       online: nodeOnline,
-      gateState: barriers.out?.state === 'open' ? 'open' : 'closed',
+      gateState: barriers.out?.state || 'unknown',
       detail:
         barriers.out?.state === 'open'
           ? 'Thanh chắn đang MỞ (90°) — chống hạ khi IR2 còn thấy xe'
-          : 'Thanh chắn đang ĐÓNG (0°) — sẵn sàng cho xe ra',
+          : barriers.out?.state === 'closed' ? 'Thanh chắn đang ĐÓNG — sẵn sàng cho xe ra' : 'Chưa xác định trạng thái cổng ra từ ESP32',
       updatedAt: barriers.out?.updatedAt || lastSeen,
     },
     {
@@ -248,6 +247,7 @@ export default function AdminHardwarePage() {
 
   const [parkingData, setParkingData] = useState(null);
   const [mqttDevices, setMqttDevices] = useState([]);
+  const [barrierStates, setBarrierStates] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [simulateOffline, setSimulateOffline] = useState(false);
@@ -257,15 +257,14 @@ export default function AdminHardwarePage() {
     setLoading(true);
     setError('');
     try {
-      const [parking, devicesRes] = await Promise.all([
+      const [parking, devicesRes, barriersRes] = await Promise.all([
         api.adminParking(),
-        api.adminDevices().catch((err) => {
-          if (err.status === 404) return { items: [] };
-          throw err;
-        }),
+        api.adminDevices(),
+        api.adminBarriers(),
       ]);
       setParkingData(parking);
       setMqttDevices(devicesRes?.items || []);
+      setBarrierStates(Object.fromEntries((barriersRes?.items || []).map(item => [item.gate, { state:item.state, updatedAt:item.updated_at }])));
     } catch (err) {
       setError(err.message || 'Không thể tải trạng thái phần cứng.');
     } finally {
@@ -293,10 +292,10 @@ export default function AdminHardwarePage() {
       buildHardwareInventory(
         parkingData,
         primaryDevice,
-        loadBarrierState(),
+        barrierStates,
         simulateOffline
       ),
-    [parkingData, primaryDevice, simulateOffline]
+    [parkingData, primaryDevice, barrierStates, simulateOffline]
   );
 
   const deviceById = useMemo(() => {

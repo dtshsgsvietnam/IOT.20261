@@ -27,3 +27,13 @@ test('rejects malformed or inconsistent messages without confusing topic types',
   assert.throws(() => read('parking/access/passed', JSON.stringify({ uid: 'DEMO-001', gate: 'in', ...common })), /passed/);
   assert.equal(read('parking/gate/in/event', '{}'), null);
 });
+
+
+test('barrier states are retained per gate and ACK is validated', () => {
+  const base = { device:'esp32-01', uptime:20 };
+  const state = read('parking/device/esp32-01/barrier/in/state', JSON.stringify({ ...base, gate:'in', state:'open' }));
+  assert.equal(state.kind, 'barrier-state');
+  assert.throws(() => read('parking/device/esp32-01/barrier/out/state', JSON.stringify({ ...base, gate:'in', state:'open' })), /barrier state/);
+  const ack = read('parking/device/esp32-01/barrier/ack', JSON.stringify({ ...base, id:'550e8400-e29b-41d4-a716-446655440000', gate:'in', action:'open', status:'accepted', reason:'queued' }));
+  assert.equal(ack.kind, 'barrier-ack');
+});

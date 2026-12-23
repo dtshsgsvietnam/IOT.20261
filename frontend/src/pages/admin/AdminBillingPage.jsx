@@ -82,6 +82,9 @@ export default function AdminBillingPage() {
 
   useEffect(() => {
     loadBilling();
+    const onRealtime = (event) => { if (event.detail?.type?.startsWith('billing:') || event.detail?.type === 'access:passed') loadBilling(); };
+    window.addEventListener('realtime:message', onRealtime);
+    return () => window.removeEventListener('realtime:message', onRealtime);
   }, [loadBilling]);
 
   const handleSavePricing = async (e) => {
@@ -357,7 +360,7 @@ export default function AdminBillingPage() {
                           <button
                             type="button"
                             className="btn btn-accent btn-table-action"
-                            disabled={confirmingId === inv.sessionId}
+                            disabled={confirmingId === inv.sessionId || inv.sessionStatus !== 'completed'}
                             onClick={() => handleConfirmPaid(inv)}
                           >
                             {confirmingId === inv.sessionId

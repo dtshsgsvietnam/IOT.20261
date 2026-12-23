@@ -12,6 +12,8 @@ services:
       - parking_pgdata:/var/lib/postgresql/data
       - ../../backend/sql/001_schema.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
       - ../../backend/sql/002_mqtt.sql:/docker-entrypoint-initdb.d/002_mqtt.sql:ro
+      - ../../backend/sql/003_billing.sql:/docker-entrypoint-initdb.d/003_billing.sql:ro
+      - ../../backend/sql/004_barriers.sql:/docker-entrypoint-initdb.d/004_barriers.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U parking -d smart_parking"]
       interval: 5s

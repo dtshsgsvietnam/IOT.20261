@@ -303,7 +303,7 @@ Các bước tiếp theo:
 
 ### 11.1. Yêu cầu môi trường
 
-- **Node.js 20.12+** (khuyến nghị Node 22/24) và `npm`.
+- **Node.js 20.19+** (khuyến nghị Node 22/24) và `npm`.
 - **Docker Desktop** (để chạy PostgreSQL, và có thể dùng chạy Mosquitto nếu chưa cài sẵn).
 - **Eclipse Mosquitto 2.x** (cài trực tiếp trên máy hoặc chạy bằng Docker).
 - **Arduino IDE** (chỉ cần khi nạp firmware lên ESP32 thật).
@@ -386,7 +386,7 @@ Thành công khi thấy `Smart Parking API listening on 3000` (và `[MQTT] subsc
 
 ```powershell
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
