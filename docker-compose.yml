@@ -1,0 +1,67 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: smart_parking
+      POSTGRES_USER: parking
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - parking_pgdata:/var/lib/postgresql/data
+      - ./backend/sql/001_schema.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
+      - ./backend/sql/002_mqtt.sql:/docker-entrypoint-initdb.d/002_mqtt.sql:ro
+      - ./backend/sql/003_billing.sql:/docker-entrypoint-initdb.d/003_billing.sql:ro
+      - ./backend/sql/004_barriers.sql:/docker-entrypoint-initdb.d/004_barriers.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U parking -d smart_parking"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  broker:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      broker:
+        condition: service_started
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgresql://parking:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/smart_parking
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+      TOKEN_HOURS: ${TOKEN_HOURS:-12}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?Set SEED_ADMIN_PASSWORD in .env}
+      SEED_CUSTOMER_PASSWORD: ${SEED_CUSTOMER_PASSWORD:?Set SEED_CUSTOMER_PASSWORD in .env}
+      DEFAULT_CUSTOMER_PASSWORD: ${DEFAULT_CUSTOMER_PASSWORD:?Set DEFAULT_CUSTOMER_PASSWORD in .env}
+      MQTT_ENABLED: ${MQTT_ENABLED:-true}
+      MQTT_URL: mqtt://broker:1883
+      MQTT_TOPIC_PREFIX: ${MQTT_TOPIC_PREFIX:-parking}
+      MQTT_DEVICE_ID: ${MQTT_DEVICE_ID:-esp32-01}
+      MQTT_USER: ${MQTT_USER:-}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-}
+    ports:
+      - "${PORT:-3000}:3000"
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  parking_pgdata:
