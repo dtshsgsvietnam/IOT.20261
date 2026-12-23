@@ -4,7 +4,7 @@ Backend dùng Node.js, Express, PostgreSQL và MQTT client theo [hợp đồng M
 
 ## Chạy tại máy phát triển
 
-Cần Node.js 20.12+ (khuyến nghị 22/24), npm và Docker Desktop đang chạy.
+Cần Node.js 20.19+ (khuyến nghị 22/24), npm và Docker Desktop đang chạy.
 
 Từ thư mục gốc repository:
 
@@ -69,6 +69,16 @@ Kiểm tra nhanh bằng `mosquitto_pub` theo [ví dụ trong hợp đồng](../d
 
 ## Giới hạn hiện tại
 
-Hai endpoint check-in/check-out và endpoint sửa ô chỉ dành cho dữ liệu mẫu khi thiết bị MQTT đang offline; khi thiết bị online, API trả `409`. Chúng không gửi lệnh tới ESP32. Danh sách thẻ được firmware lưu cố định, nên tạo/khóa/đổi thẻ trên web chưa đổi quyền mở cổng. WebSocket, gửi lệnh xuống thiết bị, thanh toán và tự đối soát các sự kiện bị mất khi offline chưa triển khai. Frontend có thể polling REST API để thấy cập nhật MQTT.
+Hai endpoint check-in/check-out và endpoint sửa ô chỉ dành cho dữ liệu mẫu khi thiết bị MQTT đang offline; khi thiết bị online, API trả `409`. Chúng không gửi lệnh tới ESP32. Danh sách thẻ được firmware lưu cố định, nên tạo/khóa/đổi thẻ trên web chưa đổi quyền mở cổng. Tự đối soát các sự kiện bị mất khi offline chưa triển khai. Frontend có thể polling REST API để thấy cập nhật MQTT.
 
 Trong demo nội bộ, PostgreSQL chỉ bind vào localhost. Khi triển khai ngoài máy phát triển, cần TLS cho HTTP/MQTT, broker có xác thực và cấu hình CORS theo domain thực tế.
+
+## Realtime, barrier và thanh toán
+
+Backend phát WebSocket tại `/ws?token=<Bearer token>` (Vite đã proxy `/ws`). Client nhận `{ "type": "slot:state|lot:summary|access:event|access:passed|device:status|barrier:state|billing:*", "payload": ... }`. Token được kiểm tra với DB; sự kiện quẹt thẻ, lượt qua cổng và ACK chỉ gửi cho Admin. Thanh toán của từng khách chỉ gửi tới tài khoản đó.
+
+Admin điều khiển cổng qua `POST /api/admin/barriers` với `{ "gate": "in|out", "action": "open|close" }`; kết quả `accepted` chỉ là ACK, trạng thái thực lấy từ `GET /api/admin/barriers` hoặc WebSocket `barrier:state`. Nếu thiết bị offline/broker ngắt, API trả `503`; nếu không ACK sau 5 giây, trả `504`. Xem [hợp đồng MQTT](../docs/mqtt-topics.md#61-điều-khiển-barrier-từ-web). Cần nạp lại firmware mới để nhận lệnh.
+
+Bảng giá lưu ở `pricing_config`; lịch sử xác nhận thanh toán ở `payments`. API Admin: `GET/PUT /api/admin/pricing`, `GET /api/admin/invoices`, `POST /api/admin/invoices/:sessionId/confirm`. API khách: `GET /api/customer/billing`, `POST /api/customer/billing/:sessionId/notify`. Phí được tính ở server; số tiền client gửi chỉ để kiểm tra stale UI. Chỉ phiên đã check-out mới thanh toán. Thông báo đã chuyển khoản QR có trạng thái `pending_confirm`; Admin xác nhận mới thành `paid` (không xác minh giao dịch ngân hàng tự động). Hóa đơn đã thu giữ nguyên số tiền dù bảng giá sau đó đổi.
+
+Sau khi pull, chạy `npm run migrate` trong `backend` để thêm schema `003_billing.sql` và `004_barriers.sql`, rồi khởi động lại backend.

@@ -9,7 +9,7 @@ Giao diện Web quản lý bãi đỗ xe thông minh xây dựng bằng **React 
 - **Đăng xuất**: Nút đăng xuất đặt ở góc trên bên phải thanh header (`POST /api/auth/logout`).
 
 ### 2. Màn hình Admin (5 thanh điều hướng dọc)
-1. **Trạng thái bãi đỗ (`/admin/parking`)**: Hiển thị số chỗ trống còn nhận / tổng số chỗ, sơ đồ 3 ô đỗ đổi màu theo cảm biến (`free` / `occupied` / `unknown`), chế độ đổi trạng thái ô mẫu, bảng 10 log quét thẻ mới nhất và cụm **Điều khiển Barie thủ công** (Mở/Đóng barie cổng vào & cổng ra, tự động hạ thanh chắn sau 10 giây khớp `NO_CAR_CLOSE_MS` trên ESP32).
+1. **Trạng thái bãi đỗ (`/admin/parking`)**: Hiển thị số chỗ trống còn nhận / tổng số chỗ, sơ đồ 3 ô đỗ đổi màu theo cảm biến (`free` / `occupied` / `unknown`), chế độ đổi trạng thái ô mẫu, bảng 10 log quét thẻ mới nhất và cụm **Điều khiển Barie thủ công** (Mở/Đóng barie cổng vào & cổng ra, đọc trạng thái thật từ ESP32; firmware tự đóng nếu không có xe qua trong 10 giây).
 2. **Lịch sử ra/vào (`/admin/sessions`)**: Bảng toàn bộ lượt check-in / check-out có phân trang, tìm kiếm & lọc theo mã UID và khoảng ngày (`from`, `to`), kèm thao tác check-in / check-out thủ công.
 3. **Khách hàng (`/admin/customers`)**: Danh sách khách hàng có tìm kiếm nhanh, form thêm khách hàng mới kèm mã thẻ RFID, modal sửa thông tin, modal đổi mã thẻ UID và nút khóa / mở khóa thẻ.
 4. **Thanh toán (`/admin/billing`)**: Cài đặt bảng giá gửi xe (theo giờ hoặc đồng giá theo lượt, thời gian miễn phí đầu, tài khoản ngân hàng nhận QR), danh sách hóa đơn tự động tính phí và nút **Xác nhận đã thu tiền**.
@@ -22,7 +22,7 @@ Giao diện Web quản lý bãi đỗ xe thông minh xây dựng bằng **React 
 4. **Thẻ & Tài khoản (`/customer/account`)**: Hiển thị thẻ RFID trực quan (UID, trạng thái khóa/hoạt động), hồ sơ cá nhân và form đổi mật khẩu (`POST /api/customer/change-password`).
 
 ### 4. Ghép API Backend & WebSocket Realtime
-- Tích hợp đầy đủ REST API với nhánh `feature/backend-mvp` (tự động fallback thông minh từ dữ liệu phiên gửi xe thật đối với các route mở rộng giai đoạn 2 khi Backend chưa bật).
+- Tích hợp đầy đủ REST API với nhánh `feature/backend-mvp` (các route bảng giá, hóa đơn và điều khiển barie hiện đã có trên Backend).
 - Kết nối **WebSocket Realtime** (`/ws` hoặc `VITE_WS_URL`) tự động kết nối lại, đồng bộ tức thì trạng thái bãi và hiển thị popup **cảnh báo lỗi** nổi góc màn hình cho các sự kiện: **thẻ lạ (`unknown_card`)**, **thẻ bị khóa (`locked_card`)**, **bãi hết chỗ (`full`)** và **thiết bị mất kết nối (`offline` Last Will)**.
 
 ## Cách chạy tại máy phát triển

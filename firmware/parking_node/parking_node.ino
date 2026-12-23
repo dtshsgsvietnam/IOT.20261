@@ -184,6 +184,12 @@ struct OutMsg {
   bool retained;
 };
 
+struct BarrierCommand {
+  char id[37];
+  char gate[4];
+  char action[6];
+};
+
 // ===================== DEBOUNCED SENSORS =====================
 DebouncedInput irIn    = {PIN_IR_IN,    GATE_DEBOUNCE_MS, false, false, 0};
 DebouncedInput irOut   = {PIN_IR_OUT,   GATE_DEBOUNCE_MS, false, false, 0};
@@ -238,9 +244,12 @@ void moveServo(Gate &g, int angle) {
   servoBusyUntil = millis() + SERVO_MOVE_MS;
 }
 
+void publishBarrierState(Gate &g);
 void setGateState(Gate &g, GateState s) {
+  if (g.state == s) return;
   g.state = s;
   g.stateTime = millis();
+  publishBarrierState(g);
 }
 
 // cardIdx: index of the granted card (-1 = manual open / no card)
@@ -405,6 +414,7 @@ bool netEnabled = false;
 volatile bool netMqttOk = false;
 volatile bool netNeedFullState = false;
 QueueHandle_t mqttQueue = nullptr;
+QueueHandle_t barrierCommandQueue = nullptr;
 WiFiClient netClient;
 PubSubClient mqtt(netClient);
 char topicStatus[96];
@@ -419,6 +429,87 @@ void enqueue(const char *suffix, const char *payload, bool retained) {
   m.retained = retained;
   if (xQueueSend(mqttQueue, &m, 0) != pdTRUE) {
     Serial.println("[MQTT] hang doi day, bo 1 tin");
+  }
+}
+
+const char *barrierStateName(GateState state) {
+  switch (state) {
+    case GATE_CLOSED: return "closed";
+    case GATE_OPENING: return "opening";
+    case GATE_OPEN: return "open";
+    case GATE_WAIT_CLOSE: return "wait_close";
+    case GATE_CLOSING: return "closing";
+  }
+  return "closed";
+}
+
+void publishBarrierState(Gate &g) {
+  char suffix[64], payload[180];
+  snprintf(suffix, sizeof(suffix), "device/%s/barrier/%s/state", DEVICE_ID, g.code);
+  snprintf(payload, sizeof(payload),
+           "{\"gate\":\"%s\",\"state\":\"%s\",\"device\":\"%s\",\"uptime\":%lu}",
+           g.code, barrierStateName(g.state), DEVICE_ID, millis() / 1000);
+  enqueue(suffix, payload, true);
+}
+
+void publishBarrierAck(const BarrierCommand &cmd, bool accepted, const char *reason) {
+  char suffix[64], payload[240];
+  snprintf(suffix, sizeof(suffix), "device/%s/barrier/ack", DEVICE_ID);
+  snprintf(payload, sizeof(payload),
+           "{\"id\":\"%s\",\"gate\":\"%s\",\"action\":\"%s\",\"status\":\"%s\",\"reason\":\"%s\",\"device\":\"%s\",\"uptime\":%lu}",
+           cmd.id, cmd.gate, cmd.action, accepted ? "accepted" : "rejected", reason, DEVICE_ID, millis() / 1000);
+  enqueue(suffix, payload, false);
+}
+
+// The MQTT callback runs on core 0: pass commands to the gate loop on core 1.
+bool extractCommandField(const String &json, const char *key, char *out, size_t capacity) {
+  String marker = String("\"") + key + "\"";
+  int start = json.indexOf(marker);
+  if (start < 0) return false;
+  start = json.indexOf(':', start + marker.length());
+  if (start < 0) return false;
+  start = json.indexOf('\"', start + 1);
+  if (start < 0) return false;
+  int end = json.indexOf('\"', start + 1);
+  if (end < 0 || end - start - 1 >= (int)capacity) return false;
+  json.substring(start + 1, end).toCharArray(out, capacity);
+  return true;
+}
+
+void onMqttMessage(char *topic, byte *payload, unsigned int length) {
+  char expected[96];
+  snprintf(expected, sizeof(expected), "%s/device/%s/barrier/command", MQTT_TOPIC_PREFIX, DEVICE_ID);
+  if (strcmp(topic, expected) != 0 || length > 180 || barrierCommandQueue == nullptr) return;
+  String json;
+  json.reserve(length + 1);
+  for (unsigned int i = 0; i < length; i++) json += (char)payload[i];
+  BarrierCommand cmd = {};
+  if (!extractCommandField(json, "id", cmd.id, sizeof(cmd.id)) || strlen(cmd.id) != 36 ||
+      !extractCommandField(json, "gate", cmd.gate, sizeof(cmd.gate)) ||
+      !extractCommandField(json, "action", cmd.action, sizeof(cmd.action))) return;
+  if ((strcmp(cmd.gate, "in") != 0 && strcmp(cmd.gate, "out") != 0) ||
+      (strcmp(cmd.action, "open") != 0 && strcmp(cmd.action, "close") != 0)) return;
+  if (xQueueSend(barrierCommandQueue, &cmd, 0) != pdTRUE) {
+    Serial.println("[MQTT] hang doi lenh barie day");
+  }
+}
+
+void processBarrierCommands() {
+  if (barrierCommandQueue == nullptr) return;
+  BarrierCommand cmd;
+  while (xQueueReceive(barrierCommandQueue, &cmd, 0) == pdTRUE) {
+    Gate &gate = strcmp(cmd.gate, "in") == 0 ? gateIn : gateOut;
+    DebouncedInput &sensor = strcmp(cmd.gate, "in") == 0 ? irIn : irOut;
+    bool opening = strcmp(cmd.action, "open") == 0;
+    if (opening) {
+      if (gate.state != GATE_CLOSED || gate.wantOpen) publishBarrierAck(cmd, false, "busy");
+      else if (&gate == &gateIn && isLotFull()) publishBarrierAck(cmd, false, "full");
+      else { requestOpen(gate, -1); publishBarrierAck(cmd, true, "queued"); }
+    } else {
+      if (sensor.stable || readRaw(sensor.pin)) publishBarrierAck(cmd, false, "obstacle");
+      else if (gate.state != GATE_OPEN && gate.state != GATE_WAIT_CLOSE) publishBarrierAck(cmd, false, "busy");
+      else { gate.carPassed = false; setGateState(gate, GATE_WAIT_CLOSE); gate.stateTime = millis() - CLOSE_DELAY_MS; publishBarrierAck(cmd, true, "queued"); }
+    }
   }
 }
 
@@ -460,6 +551,8 @@ void publishPassed(const char *uid, const char *gate) {
 void publishFullState() {
   publishSummary();
   for (uint8_t i = 0; i < TOTAL_SLOTS; i++) publishSlot(i);
+  publishBarrierState(gateIn);
+  publishBarrierState(gateOut);
 }
 
 void drainQueue() {
@@ -516,6 +609,9 @@ void networkTask(void *param) {
         if (ok) {
           Serial.println("OK");
           mqtt.publish(topicStatus, "online", true);
+          char commandTopic[96];
+          snprintf(commandTopic, sizeof(commandTopic), "%s/device/%s/barrier/command", MQTT_TOPIC_PREFIX, DEVICE_ID);
+          mqtt.subscribe(commandTopic, 1);
           netMqttOk = true;
           netNeedFullState = true;   // the main loop will resend the full state
         } else {
@@ -543,6 +639,7 @@ void initNetwork() {
   }
   snprintf(topicStatus, sizeof(topicStatus), "%s/device/%s/status", MQTT_TOPIC_PREFIX, DEVICE_ID);
   mqttQueue = xQueueCreate(MQTT_QUEUE_LEN, sizeof(OutMsg));
+  barrierCommandQueue = xQueueCreate(8, sizeof(BarrierCommand));
   if (mqttQueue == nullptr) {
     Serial.println("MQTT: khong tao duoc hang doi -> tat mang");
     netEnabled = false;
@@ -552,6 +649,7 @@ void initNetwork() {
   WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   mqtt.setServer(MQTT_BROKER, MQTT_PORT);
+  mqtt.setCallback(onMqttMessage);
   mqtt.setKeepAlive(15);
   mqtt.setSocketTimeout(5);
   mqtt.setBufferSize(512);
@@ -1025,6 +1123,8 @@ void loop() {
       lcdDirty = true;
     }
   }
+
+  processBarrierCommands();
 
   // 2. Decide whether to open a gate
   bool inWaiting  = carWaitingAt(gateIn, irIn);

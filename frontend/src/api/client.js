@@ -216,6 +216,7 @@ export const api = {
     request(`/admin/customers/${id}/card`, { method: 'PATCH', body: payload }),
 
   // Admin — Mở rộng (Barie, Thanh toán, Phần cứng)
+  adminBarriers: () => request('/admin/barriers'),
   controlBarrier: (gate, action) =>
     request('/admin/barriers', {
       method: 'POST',

@@ -77,6 +77,9 @@ export default function CustomerBillingPage() {
 
   useEffect(() => {
     loadBilling();
+    const onRealtime = (event) => { if (event.detail?.type?.startsWith('billing:') || event.detail?.type === 'access:passed') loadBilling(); };
+    window.addEventListener('realtime:message', onRealtime);
+    return () => window.removeEventListener('realtime:message', onRealtime);
   }, [loadBilling]);
 
   const unpaidInvoices = useMemo(
@@ -352,7 +355,7 @@ export default function CustomerBillingPage() {
                 <button
                   type="button"
                   className="btn btn-accent btn-block"
-                  disabled={notifying || selectedInvoice.amount <= 0}
+                  disabled={notifying || selectedInvoice.amount <= 0 || selectedInvoice.sessionStatus !== 'completed'}
                   onClick={handleNotifyTransfer}
                 >
                   {notifying ? 'Đang gửi thông báo...' : 'Tôi đã chuyển khoản'}

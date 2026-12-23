@@ -44,6 +44,21 @@ export async function applyMqttMessage(message) {
     });
     return;
   }
+  if (message.kind === 'barrier-state') {
+    await transaction(async db => {
+      await touchDevice(db,message.device);
+      await db.query(`INSERT INTO barrier_states(device_id,gate,state) VALUES($1,$2,$3)
+        ON CONFLICT(device_id,gate) DO UPDATE SET state=EXCLUDED.state,updated_at=now()`,
+        [message.device,message.gate,message.state]);
+    });
+    return;
+  }
+  if (message.kind === 'barrier-ack') {
+    await pool.query(`UPDATE barrier_commands SET status=$2,reason=$3,acknowledged_at=now()
+      WHERE id=$1 AND device_id=$4 AND gate=$5 AND action=$6`,
+      [message.id,message.status,message.reason,message.device,message.gate,message.action]);
+    return;
+  }
   if (message.kind === 'passed') {
     await transaction(async db => {
       await db.query('SELECT id FROM parking_control WHERE id = 1 FOR UPDATE');

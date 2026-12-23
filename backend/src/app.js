@@ -3,6 +3,9 @@ import { pool, transaction } from './db.js';
 import { config } from './config.js';
 import { hashPassword, newToken, tokenHash, verifyPassword } from './security.js';
 import { HttpError, requiredString, optionalString, positiveId, dateParam, asyncRoute } from './http.js';
+import { billingRouter } from './billing-routes.js';
+import { emitRealtime } from './realtime.js';
+import { commandBarrier } from './barrier-control.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -11,7 +14,7 @@ app.use((req, res, next) => {
   res.set('Access-Control-Allow-Origin', config.corsOrigin);
   res.set('Vary', 'Origin');
   res.set('Access-Control-Allow-Headers', 'Authorization, Content-Type');
-  res.set('Access-Control-Allow-Methods', 'GET, POST, PATCH, OPTIONS');
+  res.set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, OPTIONS');
   if (req.method === 'OPTIONS') return res.sendStatus(204);
   next();
 });
@@ -127,6 +130,14 @@ app.patch('/api/admin/slots/:number', authenticate, role('admin'), asyncRoute(as
     return rows[0];
   });
   res.json(slot);
+}));
+
+app.post('/api/admin/barriers', authenticate, role('admin'), asyncRoute(async (req,res) => {
+  res.json(await commandBarrier(req.body?.gate,req.body?.action,req.user.id));
+}));
+app.get('/api/admin/barriers', authenticate, role('admin'), asyncRoute(async (_req,res) => {
+  const {rows}=await pool.query(`SELECT b.gate, CASE WHEN d.status='online' AND d.last_seen_at >= now()-interval '45 seconds' THEN b.state ELSE 'unknown' END AS state, b.updated_at FROM barrier_states b JOIN mqtt_devices d ON d.id=b.device_id WHERE b.device_id=$1`,[config.mqttDeviceId]);
+  res.json({items:rows});
 }));
 
 app.get('/api/admin/devices', authenticate, role('admin'), asyncRoute(async (_req, res) => {
@@ -289,6 +300,12 @@ app.post('/api/admin/sessions/:id/check-out', authenticate, role('admin'), async
   });
   res.json(result);
 }));
+
+app.use('/api', (req,res,next) => {
+  if (req.path.startsWith('/admin/')) return authenticate(req,res,error => error ? next(error) : role('admin')(req,res,next));
+  if (req.path.startsWith('/customer/')) return authenticate(req,res,error => error ? next(error) : role('customer')(req,res,next));
+  next(new HttpError(404,'Not found'));
+}, billingRouter);
 
 app.use((_req, _res, next) => next(new HttpError(404, 'Not found')));
 app.use((error, _req, res, _next) => {

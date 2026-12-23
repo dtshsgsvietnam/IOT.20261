@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api/client';
 import ParkingMap, { summarizeDisplaySlots } from '../../components/ParkingMap';
 import { useRealtime } from '../../context/RealtimeContext';
-import { loadBarrierState, saveBarrierState } from '../../utils/billingStore';
 import {
   GATE_LABELS,
   computeAvailableEntries,
@@ -72,10 +71,9 @@ export default function AdminParkingPage() {
   const [lastFetchedAt, setLastFetchedAt] = useState(null);
 
   // Điều khiển Barie thủ công
-  const [barriers, setBarriers] = useState(() => loadBarrierState());
+  const [barriers, setBarriers] = useState({ in: { state: 'unknown' }, out: { state: 'unknown' } });
   const [barrierBusy, setBarrierBusy] = useState(null);
   const [showAlertTests, setShowAlertTests] = useState(false);
-  const autoCloseTimersRef = useRef({});
 
   const fetchParking = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -108,12 +106,23 @@ export default function AdminParkingPage() {
     return () => clearInterval(timer);
   }, [autoRefresh, fetchParking]);
 
-  useEffect(() => {
-    const timers = autoCloseTimersRef.current;
-    return () => {
-      Object.values(timers).forEach((t) => clearTimeout(t));
-    };
+  const fetchBarriers = useCallback(async () => {
+    try {
+      const res = await api.adminBarriers();
+      setBarriers(Object.fromEntries((res.items || []).map(item => [item.gate,
+        { state: item.state, updatedAt: item.updated_at }])));
+    } catch (err) { setError(err.message || 'Không thể tải trạng thái barie.'); }
   }, []);
+
+  useEffect(() => {
+    fetchBarriers();
+    const onRealtime = (event) => {
+      if (event.detail?.type === 'barrier:state') fetchBarriers();
+    };
+    window.addEventListener('realtime:message', onRealtime);
+    const timer = setInterval(fetchBarriers, 8000);
+    return () => { window.removeEventListener('realtime:message', onRealtime); clearInterval(timer); };
+  }, [fetchBarriers]);
 
   const handleChangeSlotState = async (number, state) => {
     setUpdatingSlot(number);
@@ -128,46 +137,16 @@ export default function AdminParkingPage() {
     }
   };
 
-  const updateLocalBarrier = useCallback((gate, nextState) => {
-    setBarriers((prev) => {
-      const next = {
-        ...prev,
-        [gate]: { state: nextState, updatedAt: new Date().toISOString() },
-      };
-      saveBarrierState(next);
-      return next;
-    });
-  }, []);
-
   const handleBarrierCommand = async (gate, action) => {
     const key = `${gate}:${action}`;
     setBarrierBusy(key);
     setError('');
-
     try {
       await api.controlBarrier(gate, action);
+      await fetchBarriers();
     } catch (err) {
-      if (err.status !== 404) {
-        setError(err.message || 'Gửi lệnh điều khiển barie thất bại.');
-        setBarrierBusy(null);
-        return;
-      }
-    }
-
-    const nextState = action === 'open' ? 'open' : 'closed';
-    updateLocalBarrier(gate, nextState);
-
-    if (autoCloseTimersRef.current[gate]) {
-      clearTimeout(autoCloseTimersRef.current[gate]);
-    }
-    if (action === 'open') {
-      // Khớp cơ chế NO_CAR_CLOSE_MS = 10000ms của firmware ESP32: tự đóng sau 10s nếu chưa đóng tay
-      autoCloseTimersRef.current[gate] = setTimeout(() => {
-        updateLocalBarrier(gate, 'closed');
-      }, 10000);
-    }
-
-    setBarrierBusy(null);
+      setError(err.message || 'Thiết bị không xác nhận lệnh barie.');
+    } finally { setBarrierBusy(null); }
   };
 
   const available = computeAvailableEntries(data);
@@ -327,7 +306,6 @@ export default function AdminParkingPage() {
               { code: 'in', title: 'Cổng vào' },
               { code: 'out', title: 'Cổng ra' },
             ].map((g) => {
-              const isOpen = barriers[g.code]?.state === 'open';
               return (
                 <div key={g.code} className="barrier-box">
                   <div className="barrier-box-header">
@@ -338,7 +316,7 @@ export default function AdminParkingPage() {
                     <button
                       type="button"
                       className="btn btn-soft btn-small"
-                      disabled={!isOpen || barrierBusy === `${g.code}:close`}
+                      disabled={!deviceOnline || !['open', 'wait_close'].includes(barriers[g.code]?.state) || Boolean(barrierBusy)}
                       onClick={() => handleBarrierCommand(g.code, 'close')}
                     >
                       {barrierBusy === `${g.code}:close` ? 'Đang đóng...' : 'Đóng barie'}
@@ -346,7 +324,7 @@ export default function AdminParkingPage() {
                     <button
                       type="button"
                       className="btn btn-accent btn-small"
-                      disabled={isOpen || barrierBusy === `${g.code}:open`}
+                      disabled={!deviceOnline || barriers[g.code]?.state !== 'closed' || Boolean(barrierBusy)}
                       onClick={() => handleBarrierCommand(g.code, 'open')}
                     >
                       {barrierBusy === `${g.code}:open` ? 'Đang mở...' : 'Mở barie'}

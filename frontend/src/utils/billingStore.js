@@ -164,13 +164,16 @@ export async function fetchPricingConfig() {
 }
 
 export async function updatePricingConfig(pricing) {
-  const savedLocal = saveLocalPricing(pricing);
   try {
-    const remote = await api.saveAdminPricing(savedLocal);
+    const payload = { ...pricing, firstHourFee: Number(pricing.firstHourFee),
+      nextHourFee: Number(pricing.nextHourFee), flatFee: Number(pricing.flatFee),
+      graceMinutes: Number(pricing.graceMinutes) };
+    const remote = await api.saveAdminPricing(payload);
+    const savedLocal = saveLocalPricing(remote);
     return { pricing: remote || savedLocal, syncedBackend: true };
   } catch (err) {
     if (err.status === 404) {
-      return { pricing: savedLocal, syncedBackend: false };
+      return { pricing: saveLocalPricing(pricing), syncedBackend: false };
     }
     throw err;
   }

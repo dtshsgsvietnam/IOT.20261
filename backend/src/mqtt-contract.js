@@ -20,11 +20,23 @@ export function parseMqttMessage(topic, bytes, prefix = 'parking') {
     if (!['online', 'offline'].includes(value)) invalid('status');
     return { kind: 'device-status', device: status[1], status: value };
   }
-  if (!/^slot\/\d+\/state$/.test(path) && !['access/event', 'access/passed', 'lot/summary'].includes(path)) return null;
+  const barrierState = /^device\/([A-Za-z0-9_-]{1,64})\/barrier\/(in|out)\/state$/.exec(path);
+  const barrierAck = /^device\/([A-Za-z0-9_-]{1,64})\/barrier\/ack$/.exec(path);
+  if (!barrierState && !barrierAck && !/^slot\/\d+\/state$/.test(path) && !['access/event', 'access/passed', 'lot/summary'].includes(path)) return null;
 
   let value;
   try { value = JSON.parse(bytes.toString('utf8')); } catch { invalid('JSON'); }
   common(value);
+  if (barrierState || barrierAck) {
+    const device = (barrierState || barrierAck)[1];
+    if (value.device !== device || !['in','out'].includes(value.gate)) invalid('barrier device/gate');
+    if (barrierState) {
+      if (value.gate !== barrierState[2] || !['closed','opening','open','closing','wait_close'].includes(value.state)) invalid('barrier state');
+      return {kind:'barrier-state',device:value.device,uptime:value.uptime,gate:value.gate,state:value.state};
+    }
+    if (!/^[0-9a-f-]{36}$/.test(value.id) || !['open','close'].includes(value.action) || !['accepted','rejected'].includes(value.status) || typeof value.reason !== 'string') invalid('barrier ack');
+    return {kind:'barrier-ack',device:value.device,uptime:value.uptime,id:value.id,gate:value.gate,action:value.action,status:value.status,reason:value.reason};
+  }
 
   const slot = /^slot\/(\d+)\/state$/.exec(path);
   if (slot) {
