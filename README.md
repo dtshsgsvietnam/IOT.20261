@@ -1,21 +1,21 @@
 # Smart Parking – IoT-Based Smart Parking System
 
-> **Tài liệu nhanh:** [Hướng dẫn chạy toàn hệ thống](#11-hướng-dẫn-cài-đặt-và-chạy-thử-toàn-hệ-thống) · [Backend](backend/README.md) · [Frontend](frontend/README.md) · [Hợp đồng MQTT](docs/mqtt-topics.md) · [Mosquitto Broker](infra/mosquitto/README.md)
+> **Tài liệu nhanh:** [Hướng dẫn chạy toàn hệ thống](#11-hướng-dẫn-cài-đặt-và-chạy-thử-toàn-hệ-thống) · [Backend](backend/README.md) · [Frontend](frontend/README.md) · [Hợp đồng MQTT](docs/mqtt-topics.md) · [Mosquitto Broker](infra/mosquitto/README.md) · [Kiểm thử](docs/testing/test-plan-and-results.md) · [Hồ sơ bàn giao](docs/handover/01-setup-guide.md)
 
 ## 1. Giới thiệu
 
-**Smart Parking** là mô hình bãi đỗ xe thông minh ứng dụng IoT, hướng tới việc tự động hóa quá trình giám sát ô đỗ và quản lý xe vào/ra.
+**Smart Parking** là mô hình bãi đỗ xe thông minh ứng dụng IoT (Đồ án học phần **IT4735 — IoT và Ứng dụng**, Nhóm Tulip), hướng tới việc tự động hóa quá trình giám sát ô đỗ, kiểm soát xe vào/ra bằng RFID, điều khiển barie hai chiều và quản lý phí gửi xe theo thời gian thực.
 
-Các chức năng chính của hệ thống:
+Các chức năng chính đã hoàn thiện của hệ thống:
 
-- Theo dõi trạng thái **trống / có xe** của từng ô đỗ.
-- Quản lý xe **vào / ra** bằng thẻ RFID.
-- Điều khiển barrier tại cổng.
-- Hiển thị số chỗ còn trống.
-- Cập nhật dữ liệu lên hệ thống trung tâm.
-- Cung cấp giao diện web cho khách hàng và nhân viên quản lý.
-- Lưu lịch sử các phiên gửi xe.
-- Theo dõi trạng thái kết nối của thiết bị IoT.
+- Theo dõi trạng thái **trống / có xe / không xác định** (`FREE` / `OCCUPIED` / `UNKNOWN`) của từng ô đỗ có chống nhiễu.
+- Quản lý xe **vào / ra** tự động bằng thẻ RFID RC522, lưu trạng thái thẻ bền vững trên Flash NVS của ESP32.
+- Điều khiển **2 barrier tự động và từ xa qua Web** (MQTT hai chiều có ACK, chống kẹt khi IR phát hiện vật cản).
+- Hiển thị số chỗ còn trống và thông báo trạng thái tại chỗ trên màn hình LCD 1602.
+- Đồng bộ dữ liệu thời gian thực lên trình duyệt qua **WebSocket (`/ws`)** có xác thực và cô lập theo vai trò.
+- Cung cấp giao diện web **Admin** (5 màn hình) và **Khách hàng** (4 màn hình), tích hợp **tính phí gửi xe & thanh toán QR** lưu trên PostgreSQL.
+- Lưu lịch sử các phiên gửi xe, lượt qua cổng, log quét thẻ và quản lý danh sách khách hàng/thẻ RFID.
+- Theo dõi trạng thái kết nối của thiết bị IoT (`ONLINE` / `OFFLINE` qua MQTT Last Will & timeout 45s).
 
 ---
 
@@ -224,78 +224,73 @@ Wi-Fi phù hợp vì:
 
 ---
 
-## 7. Phạm vi phiên bản đầu
+## 7. Phạm vi phiên bản hiện tại
 
-Các chức năng dự kiến của phiên bản MVP:
+Các chức năng đã triển khai và tích hợp đầu cuối (End-to-End):
 
-- [ ] Phát hiện trạng thái từng ô đỗ.
-- [ ] Đọc thẻ RFID tại cổng.
-- [ ] Quản lý xe vào.
-- [ ] Quản lý xe ra.
-- [ ] Điều khiển barrier.
-- [ ] Phát hiện vật cản tại barrier.
-- [ ] Hiển thị số chỗ còn trống trên LCD.
-- [ ] Gửi dữ liệu lên server.
-- [ ] Hiển thị trạng thái bãi xe trên web.
-- [ ] Lưu lịch sử xe vào / ra.
-- [ ] Theo dõi trạng thái thiết bị.
+- [x] Phát hiện trạng thái từng ô đỗ (3 cảm biến IR, debounce 2 giây).
+- [x] Đọc thẻ RFID RC522 tại cổng (dùng chung 1 đầu đọc cho 2 cổng, lưu trạng thái thẻ trên NVS).
+- [x] Quản lý xe vào & xe ra tự động qua 2 cổng độc lập.
+- [x] Điều khiển barrier tự động tại biên và **điều khiển barrier từ xa qua Web** (MQTT 2 chiều + ACK).
+- [x] Phát hiện vật cản an toàn tại barrier (không hạ cần / từ chối lệnh đóng `obstacle` khi có xe).
+- [x] Hiển thị số chỗ còn trống và thông báo trạng thái trên LCD 1602 I2C.
+- [x] Gửi dữ liệu hai chiều qua MQTT (Mosquitto) và đẩy cập nhật thời gian thực qua **WebSocket (`/ws`)**.
+- [x] Giao diện web React cho **Khách hàng** và **Admin** có phân quyền RBAC.
+- [x] Lưu lịch sử phiên gửi xe, lượt qua cổng, log quét thẻ trên PostgreSQL (14 bảng).
+- [x] Tính phí gửi xe theo cấu hình bảng giá và quy trình **thanh toán QR realtime** (Admin xác nhận).
+- [x] Theo dõi trạng thái kết nối thiết bị (`ONLINE` / `OFFLINE` qua Last Will + cảnh báo `UNKNOWN`).
+
+**Giới hạn phạm vi hiện tại:**
+
+- Danh sách thẻ hợp lệ (`ALLOWED_UIDS`) lưu cố định trong firmware ESP32; thêm/khóa thẻ trên Web chưa đẩy xuống cổng.
+- Thanh toán QR xác nhận thủ công bởi Admin (`pending_confirm` → `paid`), chưa nối webhook ngân hàng.
+- Broker Mosquitto chạy cổng `1883` anonymous trong mạng LAN demo (khi triển khai thực tế nâng cấp lên MQTTS `8883` + mTLS).
 
 ---
 
 ## 8. Hướng phát triển
 
-Sau khi các chức năng cơ bản hoạt động ổn định, hệ thống có thể mở rộng thêm:
+Sau khi hoàn thiện phiên bản đồ án, hệ thống có thể mở rộng thêm:
 
-- Nhận diện biển số bằng camera.
-- Liên kết biển số với phiên gửi xe.
-- Tính phí gửi xe tự động.
-- Thanh toán điện tử.
-- Quản lý nhiều khu vực hoặc nhiều tầng.
-- Thống kê mức độ sử dụng bãi đỗ.
-- Hỗ trợ tìm kiếm vị trí đỗ xe.
+- Bật mã hóa kênh truyền **MQTTS (cổng 8883)** với CA nội bộ và xác thực hai chiều (mTLS) cho từng ESP32.
+- Đồng bộ danh sách thẻ RFID (thêm/khóa/mở khóa) từ Web xuống thiết bị qua MQTT.
+- Nhận diện biển số bằng camera (ANPR) liên kết với phiên gửi xe.
+- Tích hợp webhook ngân hàng tự động xác nhận thanh toán VietQR và mở cổng ra.
+- Mở rộng nhiều khu vực / nhiều tầng (thêm node `esp32-02...` theo hợp đồng MQTT sẵn có) và dùng cảm biến địa từ cho bãi ngoài trời.
 
 ---
 
-## 9. Cấu trúc repository dự kiến
+## 9. Cấu trúc repository
 
 ```text
-smart-parking/
-│
-├── README.md
-│
+IOT.20261/
+├── README.md                              # Tổng quan hệ thống & hướng dẫn chạy
+├── .env.example                           # Mẫu cấu hình biến môi trường (không commit .env)
 ├── firmware/
-│   └── Code cho thiết bị IoT
-│
+│   ├── parking_node/                      # Firmware ESP32 (RFID, 5 IR, 2 Servo, LCD, MQTT 2 chiều, NVS)
+│   └── wokwi/                             # Sơ đồ mô phỏng & kịch bản kiểm thử tự động Wokwi
 ├── backend/
-│   └── Server và API
-│
+│   ├── sql/                               # 4 migration schema PostgreSQL (14 bảng)
+│   ├── src/                               # Express API (25 endpoints), MQTT client, WebSocket /ws, Billing
+│   └── test/                              # 4 bộ unit test (Node test runner)
 ├── frontend/
-│   └── Giao diện web
-│
-├── hardware/
-│   └── Sơ đồ phần cứng
-│
+│   └── src/                               # Ứng dụng React + Vite (5 trang Admin, 4 trang Customer)
+├── infra/
+│   ├── mosquitto/                         # Cấu hình Mosquitto 2.x cho LAN
+│   └── postgres/                          # Docker Compose PostgreSQL 16
 └── docs/
-    └── Tài liệu dự án
+    ├── mqtt-topics.md                     # Hợp đồng MQTT 2 chiều (8 nhóm topic)
+    ├── check_point_1/                     # Báo cáo tiến độ Checkpoint 1
+    ├── postman/                           # Bộ sưu tập kiểm thử Postman (25 API)
+    ├── testing/                           # Kế hoạch & biên bản kiểm thử FR/NFR, 4 kịch bản bất lợi, vận hành thử
+    └── handover/                          # Hồ sơ bàn giao (6 phần) & Hồ sơ an toàn thông tin 12 mục
 ```
-
-Cấu trúc này chỉ là định hướng ban đầu và có thể được thay đổi trong quá trình phát triển.
 
 ---
 
 ## 10. Trạng thái dự án
 
-Dự án hiện đang ở giai đoạn **thiết kế ý tưởng và kiến trúc hệ thống**.
-
-Các bước tiếp theo:
-
-1. Chốt phần cứng sử dụng.
-2. Thiết kế sơ đồ kết nối cảm biến.
-3. Hoàn thiện giao tiếp giữa thiết bị IoT và server.
-4. Thiết kế database.
-5. Xây dựng backend.
-6. Xây dựng giao diện web.
-7. Tích hợp và kiểm thử toàn hệ thống.
+Dự án đã **hoàn thiện tích hợp toàn hệ thống (End-to-End)** gồm Firmware ESP32, Mosquitto Broker, Backend Node.js/Express + WebSocket + PostgreSQL và Frontend React (tính tới PR #9), đang trong giai đoạn **kiểm thử nghiệm thu, vận hành thử và hoàn thiện hồ sơ bàn giao bảo vệ cuối kỳ**.
 
 ---
 
@@ -310,7 +305,28 @@ Các bước tiếp theo:
 
 ---
 
-### 11.2. Chạy Server, Database, Broker và Web (Windows PowerShell)
+### 11.2. Cách 1 (Khuyên dùng): Chạy toàn bộ hệ thống bằng 1 lệnh Docker Compose
+
+Phù hợp cho demo, nghiệm thu và bàn giao (chỉ cần **Docker Desktop**, không cần cài Node.js hay Mosquitto trên máy):
+
+1. Tạo file `.env` từ mẫu và đổi toàn bộ mật khẩu (tối thiểu 8 ký tự):
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+2. Khởi chạy đồng thời **PostgreSQL 16 + Mosquitto 2 + Backend (tự migrate & seed) + Frontend Nginx**:
+   ```powershell
+   docker compose up -d --build
+   ```
+3. Mở trình duyệt tại **`http://localhost:5173`** (`admin` / `demo` dùng mật khẩu trong `.env`).
+   - Xem log realtime: `docker compose logs -f broker backend`
+   - Giả lập bản tin MQTT không cần cài Mosquitto: `docker compose exec broker mosquitto_pub -h 127.0.0.1 -t "parking/..." -m "..."`
+   - Dừng hệ thống (giữ dữ liệu DB): `docker compose stop` (hoặc `docker compose down` để gỡ container).
+
+*(Lưu ý: không chạy đồng thời Cách 1 và Cách 2 vì dùng chung các cổng `5432`, `1883`, `3000`, `5173`. Nếu trước đó đã bật Postgres riêng bằng `infra/postgres/compose.yml`, hãy chạy `docker compose -f infra/postgres/compose.yml stop` trước.)*
+
+---
+
+### 11.3. Cách 2 (Phát triển / Hot Reload): Chạy từng thành phần (Windows PowerShell)
 
 Thực hiện lần lượt từ thư mục gốc repository:
 
@@ -399,7 +415,7 @@ Mở trình duyệt tại **`http://localhost:5173`**:
 
 ---
 
-### 11.3. Kiểm thử nhanh luồng MQTT (không cần phần cứng)
+### 11.4. Kiểm thử nhanh luồng MQTT (không cần phần cứng)
 
 Mở Terminal 4 và gửi bản tin giả lập ESP32 (thay `mosquitto_pub.exe` bằng `docker exec sp-mosquitto mosquitto_pub` nếu chạy Mosquitto bằng Docker):
 
@@ -414,10 +430,10 @@ mosquitto_pub -h 127.0.0.1 -t "parking/access/passed" -m '{\"uid\":\"3A AB 26 35
 mosquitto_pub -h 127.0.0.1 -r -t "parking/lot/summary" -m '{\"capacity\":3,\"inside\":1,\"free\":2,\"full\":false,\"device\":\"esp32-01\",\"uptime\":14}'
 ```
 
-Kiểm tra trên web (tự cập nhật sau tối đa 8 giây hoặc bấm **Làm mới**):
-- Trang **Trạng thái bãi đỗ**: badge chuyển `● ESP32 Online (MQTT)`, còn nhận `2 / 3`, ô 1 đỏ, ô 2–3 xanh, log quét thẻ có `3A AB 26 35`.
-- Trang **Trạng thái phần cứng**: `esp32-01` hiển thị `● ONLINE` kèm summary `1/3`.
-- Trang **Lịch sử ra/vào**: mở phiên mới cho thẻ `3A AB 26 35`.
+Kiểm tra trên web (cập nhật tức thì qua **WebSocket `/ws`**, fallback polling 8 giây):
+- Trang **Trạng thái bãi đỗ**: badge chuyển `● ESP32 Online (MQTT)`, còn nhận `2 / 3`, ô 1 đỏ, ô 2–3 xanh, log quét thẻ có `3A AB 26 35`, hỗ trợ bấm **Mở / Đóng barie từ xa**.
+- Trang **Trạng thái phần cứng**: `esp32-01` hiển thị `● ONLINE` kèm summary `1/3` và trạng thái thực của 2 barie.
+- Trang **Lịch sử ra/vào**: mở phiên mới cho thẻ `3A AB 26 35` (khi xe ra tự động tạo hóa đơn trên trang **Thanh toán**).
 
 Giả lập **ESP32 mất kết nối (Last Will)**:
 
@@ -429,7 +445,7 @@ mosquitto_pub -h 127.0.0.1 -r -t "parking/device/esp32-01/status" -m "offline"
 
 ---
 
-### 11.4. Kiểm thử trên phần cứng ESP32 thật
+### 11.5. Kiểm thử trên phần cứng ESP32 thật
 
 1. **Lấy IP LAN của máy chạy Mosquitto & mở Firewall cổng `1883`:**
    - Chạy `ipconfig` để lấy `IPv4 Address` Wi-Fi của laptop (ví dụ `192.168.1.10`; **không** dùng `localhost` hay `127.0.0.1` cho ESP32).
@@ -464,7 +480,7 @@ mosquitto_pub -h 127.0.0.1 -r -t "parking/device/esp32-01/status" -m "offline"
 
 ---
 
-### 11.5. Dừng hệ thống
+### 11.6. Dừng hệ thống
 
 - Nhấn `Ctrl + C` ở các cửa sổ đang chạy Mosquitto, Backend và Frontend.
 - Dừng container PostgreSQL (giữ lại dữ liệu):
