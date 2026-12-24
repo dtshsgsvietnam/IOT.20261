@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateFee, invoiceFor } from '../src/billing.js';
+import { amountToConfirm, calculateFee, invoiceFor } from '../src/billing.js';
 const hourly={mode:'hourly',firstHourFee:5000,nextHourFee:3000,flatFee:10000,graceMinutes:5};
 test('hourly fee handles grace and rounds subsequent hours',()=>{
  const start='2026-12-23T08:00:00Z';
@@ -15,4 +15,10 @@ test('flat price and paid invoice snapshot remain stable',()=>{
  const invoice=invoiceFor(session,flat,{status:'paid',amount:7000,method:'cash',paid_at:'2026-12-23T09:01:00Z'});
  assert.equal(invoice.amount,7000);
  assert.equal(invoice.paymentStatus,'paid');
+});
+test('a reported transfer keeps its amount when the price changes',()=>{
+ const session={checked_in_at:'2026-12-23T08:00:00Z',checked_out_at:'2026-12-23T09:00:00Z'};
+ const flat={...hourly,mode:'flat'};
+ assert.equal(amountToConfirm(session,{status:'pending_confirm',amount:5000},flat),5000);
+ assert.equal(amountToConfirm(session,undefined,flat),10000);
 });
