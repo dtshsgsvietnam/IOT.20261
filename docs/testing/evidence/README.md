@@ -1,8 +1,13 @@
-# Thư mục lưu ảnh chụp màn hình và ảnh thực tế làm bằng chứng kiểm thử
+# Bằng chứng kiểm thử
 
-Lưu toàn bộ ảnh minh chứng cho [test-plan-and-results.md](../test-plan-and-results.md) và [trial-operation-log.md](../trial-operation-log.md) tại thư mục này theo đúng tên file quy ước:
+Đối chiếu trạng thái với [test-plan-and-results.md](../test-plan-and-results.md). Chỉ các tệp có thật mới được dùng làm bằng chứng. Ảnh `.png` là ảnh giao diện chụp bằng Chrome headless; kết quả lệnh và truy vấn DB được lưu dưới dạng `.txt`, `.md`, `.json`.
 
-- `unit-backend.png`, `unit-wokwi.png`, `01-postman-runner.png`
-- `fr1-slots.png` → `fr12-billing-realtime.png`
-- `nfr1-latency-ws.png` → `nfr7-uptime.png`
-- `adverse-2-restart.png`, `adverse-3-malformed.png`, `adverse-4-burst.png`
+- `docker-one-command.md`: 4 dịch vụ Docker, API và frontend sau `docker compose up -d --build`.
+- `unit-backend.txt`: đầu ra `npm test` (9/9).
+- `01-postman-runner.md`: thống kê Newman (29 request, 49 assertion); báo cáo thô chứa token chỉ lưu tạm và đã xóa.
+- `system-checks.json`: MQTT, WS, phân quyền, hash, thanh toán và 100+10 tin đột biến.
+- `adverse-3-malformed.txt`: log backend bỏ qua bản tin lỗi và retained phát lại.
+- `ui-checks.json`: 5 trang admin, 4 trang customer, viewport mobile 375×812.
+- `fr6-customer-ui.png`, `fr7-sessions.png`, `fr8-customers.png`, `fr9-hardware.png`, `fr11-remote-barrier.png`, `fr12-billing-realtime.png`, `nfr5-responsive.png`: ảnh trang thực tế; sự hiện diện của trang không chứng minh thao tác phần cứng tương ứng.
+
+Ảnh Wokwi, ESP32, LCD, RFID và nhật ký vận hành 24 giờ sẽ được bổ sung sau khi chạy thử thiết bị.

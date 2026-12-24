@@ -1,0 +1,19 @@
+backend-1  | Smart Parking API listening on 3000
+backend-1  | [MQTT] ignored message: parking/slot/1/state Invalid MQTT payload: JSON
+backend-1  | [MQTT] ignored message: parking/slot/99/state Invalid MQTT payload: slot
+backend-1  | [MQTT] ignored message: parking/access/passed Invalid MQTT payload: JSON
+backend-1  | [MQTT] ignored message: parking/slot/1/state Invalid MQTT payload: JSON
+backend-1  | [MQTT] ignored message: parking/slot/99/state Invalid MQTT payload: slot
+backend-1  | Smart Parking API listening on 3000
+backend-1  | [MQTT] ignored retained event: parking/access/passed
+backend-1  | [MQTT] ignored message: parking/access/passed Invalid MQTT payload: JSON
+backend-1  | [MQTT] ignored message: parking/slot/1/state Invalid MQTT payload: JSON
+backend-1  | [MQTT] ignored message: parking/slot/99/state Invalid MQTT payload: slot
+backend-1  | Smart Parking API listening on 3000
+backend-1  | [MQTT] ignored retained event: parking/access/passed
+backend-1  | [MQTT] ignored message: parking/access/passed Invalid MQTT payload: JSON
+backend-1  | [MQTT] ignored message: parking/slot/1/state Invalid MQTT payload: JSON
+backend-1  | [MQTT] ignored message: parking/slot/99/state Invalid MQTT payload: slot
+backend-1  | Smart Parking API listening on 3000
+backend-1  | [MQTT] ignored retained event: parking/access/passed
+backend-1  | [MQTT] ignored message: parking/access/passed Invalid MQTT payload: JSON

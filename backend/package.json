@@ -7,7 +7,9 @@
     "start": "node --env-file=../.env src/server.js",
     "seed": "node --env-file=../.env src/seed.js",
     "migrate": "node --env-file=../.env src/migrate.js",
-    "test": "node --test"
+    "test": "node --test",
+    "test:system": "node --env-file=../.env scripts/verify-system.mjs",
+    "test:ui": "node --env-file=../.env scripts/verify-ui.mjs"
   },
   "dependencies": {
     "express": "^5.1.0",
@@ -17,5 +19,8 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1"
   }
 }

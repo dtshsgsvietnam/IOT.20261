@@ -1,0 +1,40 @@
+{
+  "timestamp": "2026-12-24T04:11:45.867Z",
+  "security": {
+    "customerAdminHttpStatus": 403,
+    "invalidWsRejected": true,
+    "adminAccessEventReceived": true,
+    "customerAccessEventReceived": false,
+    "hashedAccounts": 2,
+    "hashedTokens": 16
+  },
+  "malformed": {
+    "healthStatus": 200,
+    "gatePassagesBefore": 6,
+    "gatePassagesAfter": 6
+  },
+  "burst": {
+    "cardScansBefore": 201,
+    "cardScansAfter": 301,
+    "inserted": 100,
+    "duplicatePassages": 1,
+    "openSessions": 1
+  },
+  "realtime": {
+    "slot1": "occupied",
+    "adminSlotEvent": true,
+    "customerSlotEvent": true
+  },
+  "billing": {
+    "sessionId": 3,
+    "amount": 10000,
+    "notified": "pending_confirm",
+    "confirmed": "paid",
+    "adminWsPending": true,
+    "customerWsPaid": true
+  },
+  "retainedReplay": {
+    "livePassages": 1,
+    "afterBackendRestart": 1
+  }
+}

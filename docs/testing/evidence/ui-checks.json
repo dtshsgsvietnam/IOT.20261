@@ -1,0 +1,22 @@
+{
+  "timestamp": "2026-12-24T04:11:58.837Z",
+  "admin": [
+    "/admin/parking",
+    "/admin/sessions",
+    "/admin/customers",
+    "/admin/billing",
+    "/admin/hardware"
+  ],
+  "customer": [
+    "/customer/parking",
+    "/customer/sessions",
+    "/customer/account",
+    "/customer/billing"
+  ],
+  "adminPageErrors": 0,
+  "customerPageErrors": 0,
+  "mobile": {
+    "viewport": 375,
+    "documentWidth": 375
+  }
+}
