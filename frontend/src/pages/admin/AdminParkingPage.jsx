@@ -73,6 +73,7 @@ export default function AdminParkingPage() {
   // Điều khiển Barie thủ công
   const [barriers, setBarriers] = useState({ in: { state: 'unknown' }, out: { state: 'unknown' } });
   const [barrierBusy, setBarrierBusy] = useState(null);
+  const [barrierError, setBarrierError] = useState('');
   const [showAlertTests, setShowAlertTests] = useState(false);
 
   const fetchParking = useCallback(async (silent = false) => {
@@ -124,6 +125,13 @@ export default function AdminParkingPage() {
     return () => { window.removeEventListener('realtime:message', onRealtime); clearInterval(timer); };
   }, [fetchBarriers]);
 
+  // Lỗi barie để riêng với `error`, vì `error` bị xóa mỗi lần có tin realtime
+  useEffect(() => {
+    if (!barrierError) return undefined;
+    const timer = setTimeout(() => setBarrierError(''), 5000);
+    return () => clearTimeout(timer);
+  }, [barrierError]);
+
   const handleChangeSlotState = async (number, state) => {
     setUpdatingSlot(number);
     setError('');
@@ -140,12 +148,12 @@ export default function AdminParkingPage() {
   const handleBarrierCommand = async (gate, action) => {
     const key = `${gate}:${action}`;
     setBarrierBusy(key);
-    setError('');
+    setBarrierError('');
     try {
       await api.controlBarrier(gate, action);
       await fetchBarriers();
     } catch (err) {
-      setError(err.message || 'Thiết bị không xác nhận lệnh barie.');
+      setBarrierError(err.message || 'Thiết bị không xác nhận lệnh barie.');
     } finally { setBarrierBusy(null); }
   };
 
@@ -300,6 +308,8 @@ export default function AdminParkingPage() {
           <div className="parking-panel-header">
             <h2>Điều khiển Barie</h2>
           </div>
+
+          {barrierError && <div className="notice-banner notice-danger">{barrierError}</div>}
 
           <div className="barrier-control-panel">
             {[

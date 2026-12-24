@@ -79,6 +79,7 @@ export function RealtimeProvider({ children }) {
   const wsRef = useRef(null);
   const reconnectTimerRef = useRef(null);
   const retryCountRef = useRef(0);
+  const wasFullRef = useRef(false);
 
   const pushAlert = useCallback((alert) => {
     const entry = {
@@ -122,7 +123,9 @@ export function RealtimeProvider({ children }) {
       }
 
       if (type === 'lot:summary' || type.endsWith('/lot/summary')) {
-        if (payload?.full === true) {
+        // Thiết bị gửi lại summary mỗi 30 giây: chỉ báo khi bãi vừa chuyển sang đầy
+        const isFull = payload?.full === true;
+        if (isFull && !wasFullRef.current) {
           pushAlert({
             level: 'warning',
             code: 'LOT_FULL',
@@ -130,6 +133,7 @@ export function RealtimeProvider({ children }) {
             message: `Số xe trong bãi đạt ${payload.inside}/${payload.capacity}. Tạm ngưng nhận xe mới.`,
           });
         }
+        wasFullRef.current = isFull;
         return;
       }
 
