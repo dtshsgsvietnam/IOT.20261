@@ -1,0 +1,12 @@
+NFR2 - MQTT messages from the real ESP32 (esp32-01), 2026-12-24, laptop clock on receive.
+Entry gate opened by hand with no car: opening -> closing = 12.15 s, no access/passed message.
+
+22:40:03.576 parking/lot/summary {"capacity":3,"inside":1,"free":2,"full":false,"device":"esp32-01","uptime":240}
+22:40:10.347 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"opening","device":"esp32-01","uptime":246}
+22:40:10.941 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"open","device":"esp32-01","uptime":247}
+22:40:20.940 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"wait_close","device":"esp32-01","uptime":257}
+22:40:22.495 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"closing","device":"esp32-01","uptime":258}
+22:40:23.083 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"closed","device":"esp32-01","uptime":259}
+22:40:27.257 parking/slot/1/state {"slot":1,"state":"occupied","device":"esp32-01","uptime":263}
+22:40:29.478 parking/slot/1/state {"slot":1,"state":"free","device":"esp32-01","uptime":265}
+22:40:33.579 parking/lot/summary {"capacity":3,"inside":1,"free":2,"full":false,"device":"esp32-01","uptime":270}

@@ -652,7 +652,8 @@ void initNetwork() {
   mqtt.setServer(MQTT_BROKER, MQTT_PORT);
   mqtt.setCallback(onMqttMessage);
   mqtt.setKeepAlive(15);
-  mqtt.setSocketTimeout(5);
+  // Must stay below the 5 s task watchdog: connect() busy-waits this long if the broker accepts but never answers.
+  mqtt.setSocketTimeout(2);
   mqtt.setBufferSize(512);
   xTaskCreatePinnedToCore(networkTask, "net", 8192, nullptr, 1, nullptr, 0);
   Serial.print("MQTT: bat, topic goc = ");

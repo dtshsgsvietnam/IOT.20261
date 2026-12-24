@@ -1,0 +1,41 @@
+FR11 - barrier_commands table (real ESP32, esp32-01), exported 2026-12-24 22:33:23
+ gate | action |  status  |  reason  |          sent_at           | ack_ms 
+------+--------+----------+----------+----------------------------+--------
+ in   | open   | accepted | queued   | 2026-12-24 21:52:50.50143  |    154
+ in   | close  | accepted | queued   | 2026-12-24 21:52:52.353801 |    128
+ out  | open   | accepted | queued   | 2026-12-24 21:52:56.676205 |    231
+ out  | close  | accepted | queued   | 2026-12-24 21:52:58.12586  |    184
+ in   | open   | accepted | queued   | 2026-12-24 21:53:05.109354 |    312
+ in   | close  | accepted | queued   | 2026-12-24 21:53:07.201863 |    164
+ in   | open   | accepted | queued   | 2026-12-24 21:53:08.352195 |    220
+ in   | close  | accepted | queued   | 2026-12-24 21:53:10.076242 |    114
+ in   | open   | accepted | queued   | 2026-12-24 21:53:20.646153 |    232
+ in   | close  | accepted | queued   | 2026-12-24 21:53:23.120159 |    175
+ in   | open   | accepted | queued   | 2026-12-24 21:53:32.374164 |    179
+ in   | close  | accepted | queued   | 2026-12-24 21:53:33.765939 |    216
+ in   | open   | accepted | queued   | 2026-12-24 21:53:34.610253 |    154
+ in   | close  | accepted | queued   | 2026-12-24 21:53:35.797829 |    196
+ out  | open   | accepted | queued   | 2026-12-24 21:53:44.175454 |    143
+ out  | close  | accepted | queued   | 2026-12-24 21:53:45.380974 |    135
+ out  | open   | accepted | queued   | 2026-12-24 21:53:46.597294 |    144
+ out  | close  | accepted | queued   | 2026-12-24 21:53:47.792647 |    208
+ out  | open   | accepted | queued   | 2026-12-24 21:53:50.81474  |    130
+ out  | close  | accepted | queued   | 2026-12-24 21:53:52.232208 |    164
+ in   | open   | accepted | queued   | 2026-12-24 21:56:14.262283 |    192
+ in   | close  | accepted | queued   | 2026-12-24 21:56:16.036244 |    145
+ in   | open   | accepted | queued   | 2026-12-24 21:56:21.351144 |    119
+ in   | close  | accepted | queued   | 2026-12-24 21:56:23.582662 |    149
+ in   | open   | accepted | queued   | 2026-12-24 21:57:44.704984 |    123
+ in   | close  | accepted | queued   | 2026-12-24 21:57:46.468361 |    260
+ out  | open   | accepted | queued   | 2026-12-24 22:31:08.876264 |    159
+ out  | close  | rejected | obstacle | 2026-12-24 22:31:13.415903 |    225
+ out  | close  | rejected | obstacle | 2026-12-24 22:31:17.023506 |    202
+ out  | close  | rejected | obstacle | 2026-12-24 22:31:19.840992 |    148
+ out  | close  | rejected | obstacle | 2026-12-24 22:31:20.656809 |    152
+ out  | close  | rejected | obstacle | 2026-12-24 22:31:21.361468 |    166
+ out  | close  | rejected | obstacle | 2026-12-24 22:31:22.088725 |    154
+ out  | close  | rejected | obstacle | 2026-12-24 22:31:23.216927 |    112
+ out  | open   | accepted | queued   | 2026-12-24 22:32:47.814401 |    176
+ out  | close  | rejected | obstacle | 2026-12-24 22:32:58.462981 |    164
+(36 rows)
+

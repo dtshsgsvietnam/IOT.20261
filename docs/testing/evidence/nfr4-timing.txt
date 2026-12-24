@@ -1,0 +1,9 @@
+NFR4 - USB power pulled from the real ESP32 (esp32-01), 2026-12-24. Timed by script: COM10 disappearing = power off.
+22:35:39.895  usb_unplugged 
+22:35:51.086  mqtt_offline 
+22:35:51.147  api_unknown free=None status=offline
+22:36:03.605  usb_replugged 
+22:36:08.525  mqtt_online 
+unplug -> offline : 11.2s
+unplug -> 3 slots unknown : 11.3s
+replug -> online : 4.9s
