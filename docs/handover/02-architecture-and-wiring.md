@@ -21,13 +21,13 @@
 │  • Core 1: Đọc IR/RFID, debounce, điều khiển barie an toàn, lưu NVS    │
 │  • Core 0: FreeRTOS network task, Wi-Fi 2.4GHz, MQTT 2 chiều + LWT     │
 └────────────────────────────────────────────────────────────────────────┘
-          │ Wi-Fi 802.11n · TCP/IP · MQTT 3.1.1 (cổng 1883, 8 nhóm topic)
+          │ Wi-Fi 802.11n · TCP/IP · MQTT 3.1.1 (cổng 1883, 9 nhóm topic)
           ▼
 ┌────────────────────────────────────────────────────────────────────────┐
 │ LỚP 3 — MÁY CHỦ & LƯU TRỮ                                              │
 │  • Eclipse Mosquitto 2.x (MQTT Broker)                                 │
-│  • Backend Node.js + Express (25 REST API, MQTT client, Billing, WS)   │
-│  • PostgreSQL 16 (14 bảng: accounts, customers, rfid_cards, slots,     │
+│  • Backend Node.js + Express (30 REST API, MQTT client, Billing, WS)   │
+│  • PostgreSQL 16 (16 bảng: accounts, customers, rfid_cards, slots,     │
 │    sessions, gate_passages, pricing_config, payments, barriers...)     │
 └────────────────────────────────────────────────────────────────────────┘
           │ HTTP REST JSON (cổng 3000) · WebSocket /ws?token=...

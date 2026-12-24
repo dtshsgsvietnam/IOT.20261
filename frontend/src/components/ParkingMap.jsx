@@ -40,8 +40,9 @@ export function buildDisplaySlots(slots = []) {
   return [...realSlots, ...mockSlots];
 }
 
+// Chỉ đếm các ô có cảm biến thật; 9 ô minh họa chỉ để vẽ sơ đồ.
 export function summarizeDisplaySlots(slots = []) {
-  const all = buildDisplaySlots(slots);
+  const all = buildDisplaySlots(slots).filter((s) => s.isReal);
   return {
     total: all.length,
     free: all.filter((s) => s.state === 'free').length,
@@ -103,6 +104,7 @@ export default function ParkingMap({
         <span className="legend-item">
           <i className="legend-dot dot-unknown" /> Không xác định
         </span>
+        <span className="legend-item">Chỉ A1–A3 có cảm biến, các ô khác là minh họa</span>
       </div>
 
       <div className="parking-rows">

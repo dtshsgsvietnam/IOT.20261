@@ -53,7 +53,7 @@ Copy-Item .env.example .env
 
 Mở `.env`, thay toàn bộ mật khẩu mẫu (tối thiểu **8 ký tự**, đảm bảo `POSTGRES_PASSWORD` khớp mật khẩu trong `DATABASE_URL`).
 
-### Bước 2: Khởi chạy PostgreSQL 16 (14 bảng)
+### Bước 2: Khởi chạy PostgreSQL 16 (16 bảng)
 
 Mở Docker Desktop, sau đó chạy:
 
