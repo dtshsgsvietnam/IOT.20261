@@ -6,6 +6,7 @@ import { HttpError, requiredString, optionalString, positiveId, dateParam, async
 import { billingRouter } from './billing-routes.js';
 import { emitRealtime } from './realtime.js';
 import { commandBarrier } from './barrier-control.js';
+import { publishCards } from './card-sync.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -198,6 +199,7 @@ app.post('/api/admin/customers', authenticate, role('admin'), asyncRoute(async (
     await db.query('INSERT INTO rfid_cards(customer_id, uid) VALUES ($1, $2)', [inserted.rows[0].id, uid]);
     return { ...inserted.rows[0], username, uid, locked: false };
   });
+  publishCards();
   res.status(201).json(customer);
 }));
 
@@ -224,6 +226,7 @@ app.patch('/api/admin/customers/:id/card', authenticate, role('admin'), asyncRou
     `UPDATE rfid_cards SET uid = COALESCE($2, uid), locked = COALESCE($3, locked), updated_at = now()
      WHERE customer_id = $1 RETURNING id, customer_id, uid, locked, updated_at`, [id, uid, locked ?? null]);
   if (!rows.length) throw new HttpError(404, 'Card not found');
+  publishCards();
   res.json(rows[0]);
 }));
 

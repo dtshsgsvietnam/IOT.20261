@@ -39,6 +39,8 @@
     - Exit : valid card -> open. If the card is marked "outside", still open (do not trap the car)
              but report a "state_mismatch" warning.
     - Unknown card (not in the list) -> denied at both gates.
+    - The web sends the list of valid cards over MQTT; it is saved in NVS. ALLOWED_UIDS is only used
+      until the first list arrives. A card removed while its car is inside can still exit.
     - A card's state ONLY changes when the car ACTUALLY passes the gate (the gate IR stops seeing it).
     - The lot is FULL when cars inside >= TOTAL_SLOTS.
       Cars inside = cards marked "inside" + cars that entered without a card (manual open / no-RFID mode).
@@ -64,6 +66,8 @@
                                          reason: ok|full|already_inside|
                                                  unknown_card|state_mismatch}
     <prefix>/access/passed              {uid ("" if no card), gate: in|out}
+    <prefix>/device/<DEVICE_ID>/barrier/...  remote open/close, see docs/mqtt-topics.md 6.1
+    <prefix>/device/<DEVICE_ID>/cards   {cards: [uid, ...]}  (received)   retained
     Every JSON message also carries "device" and "uptime" (seconds since boot). The server records real time.
     While disconnected, events are dropped; retained state is resent after reconnecting.
 */
@@ -105,7 +109,7 @@ const bool USE_RFID = true;                 // false = RFID off, gates open by I
 const bool RFID_OPTIONAL_IF_MISSING = true; // RC522 not found at boot -> run without cards
 const unsigned long CARD_VALID_MS = 10000;  // a scanned card stays valid for 10 s
 
-// ALLOWED CARDS: replace with your real UIDs (in the format printed on Serial).
+// ALLOWED CARDS: used only until the web sends its card list (then the list saved in NVS is used).
 // Duplicate lines are skipped automatically.
 const char *ALLOWED_UIDS[] = {
   "3A AB 26 35",
@@ -172,11 +176,18 @@ struct CardEntry {
   char uid[UID_STR_LEN];
   bool inside;          // true = inside the lot
   bool extra;           // true = temporary card added with 'a' (not saved to NVS)
+  bool allowed;         // false = removed or locked on the web
 };
 
 struct SavedCard {
   char uid[UID_STR_LEN];
   uint8_t inside;
+  uint8_t allowed;
+};
+
+struct CardList {       // card list received from the web
+  uint8_t count;
+  char uid[MAX_CARDS][UID_STR_LEN];
 };
 
 struct OutMsg {
@@ -312,6 +323,7 @@ bool tempMsgExpired() {
 // ===================== CARD TABLE AND CARS INSIDE =====================
 CardEntry cards[MAX_CARDS];
 uint8_t cardCount = 0;
+bool cardsSynced = false; // true = the list from the web replaces ALLOWED_UIDS
 uint8_t anonInside = 0;   // cars that entered without a card (manual 'v' / no-RFID mode)
 
 int findCard(const String &uid) {
@@ -335,7 +347,13 @@ int addCard(const char *uidText, bool extra) {
   c.uid[UID_STR_LEN - 1] = '\0';
   c.inside = false;
   c.extra = extra;
+  c.allowed = true;
   return cardCount++;
+}
+
+// A removed card stays usable until its car has left, so the car is not trapped.
+bool cardUsable(int idx) {
+  return idx >= 0 && (cards[idx].allowed || cards[idx].inside);
 }
 
 uint8_t cardsInsideCount() {
@@ -366,15 +384,16 @@ bool isLotFull() {
 Preferences prefs;
 const char *NVS_NAMESPACE = "parking";
 
-// Saves only cards from ALLOWED_UIDS (temporary cards are not saved) and the no-card count.
+// Saves the card list with its state (not temporary cards) and the no-card count.
 void saveState() {
   SavedCard buf[MAX_CARDS];
   uint8_t n = 0;
   for (uint8_t i = 0; i < cardCount; i++) {
-    if (cards[i].extra) continue;
+    if (cards[i].extra || !cardUsable(i)) continue;
     memset(&buf[n], 0, sizeof(SavedCard));
     strncpy(buf[n].uid, cards[i].uid, UID_STR_LEN - 1);
     buf[n].inside = cards[i].inside ? 1 : 0;
+    buf[n].allowed = cards[i].allowed ? 1 : 0;
     n++;
   }
   if (!prefs.begin(NVS_NAMESPACE, false)) {
@@ -384,6 +403,7 @@ void saveState() {
   prefs.putUChar("n", n);
   if (n > 0) prefs.putBytes("cards", buf, n * sizeof(SavedCard));
   prefs.putUChar("anon", anonInside);
+  prefs.putBool("synced", cardsSynced);
   prefs.end();
 }
 
@@ -398,10 +418,16 @@ void loadState() {
   size_t want = n * sizeof(SavedCard);
   size_t got = (n > 0) ? prefs.getBytes("cards", buf, want) : 0;
   if (got == want) {
+    cardsSynced = prefs.getBool("synced", false);
+    if (cardsSynced) {
+      for (uint8_t i = 0; i < cardCount; i++) cards[i].allowed = false;   // ignore ALLOWED_UIDS
+    }
     for (uint8_t i = 0; i < n; i++) {
       buf[i].uid[UID_STR_LEN - 1] = '\0';
-      int idx = findCard(String(buf[i].uid));
-      if (idx >= 0) cards[idx].inside = buf[i].inside != 0;
+      int idx = cardsSynced ? addCard(buf[i].uid, false) : findCard(String(buf[i].uid));
+      if (idx < 0) continue;
+      cards[idx].inside = buf[i].inside != 0;
+      if (cardsSynced) cards[idx].allowed = buf[i].allowed != 0;
     }
   }
   anonInside = prefs.getUChar("anon", 0);
@@ -410,12 +436,42 @@ void loadState() {
   Serial.println(insideCount());
 }
 
+// ===================== CARD LIST FROM THE WEB =====================
+bool inCardList(const CardList &list, const char *uid) {
+  for (uint8_t i = 0; i < list.count; i++) {
+    if (strcasecmp(list.uid[i], uid) == 0) return true;
+  }
+  return false;
+}
+
+// Cards are never deleted from the table here (gates keep indexes into it), only marked not allowed.
+void applyCardList(const CardList &list) {
+  bool changed = !cardsSynced;
+  cardsSynced = true;
+  for (uint8_t i = 0; i < cardCount; i++) {
+    bool listed = inCardList(list, cards[i].uid);
+    if (cards[i].extra && !listed) continue;   // keep temporary cards added with 'a'
+    if (cards[i].allowed != listed || cards[i].extra) changed = true;
+    cards[i].allowed = listed;
+    cards[i].extra = false;
+  }
+  for (uint8_t i = 0; i < list.count; i++) {
+    if (findCard(String(list.uid[i])) >= 0) continue;
+    if (addCard(list.uid[i], false) >= 0) changed = true;
+    else Serial.println("[THE] bang the day, bo bot the");
+  }
+  if (changed) saveState();                    // write flash only when something changed
+  Serial.print("[THE] nhan danh sach tu web, so the hop le: ");
+  Serial.println(list.count);
+}
+
 // ===================== MQTT (sent through a queue, network task on core 0) =====================
 bool netEnabled = false;
 volatile bool netMqttOk = false;
 volatile bool netNeedFullState = false;
 QueueHandle_t mqttQueue = nullptr;
 QueueHandle_t barrierCommandQueue = nullptr;
+QueueHandle_t cardListQueue = nullptr;   // length 1: only the newest list matters
 WiFiClient netClient;
 PubSubClient mqtt(netClient);
 char topicStatus[96];
@@ -477,8 +533,35 @@ bool extractCommandField(const String &json, const char *key, char *out, size_t 
   return true;
 }
 
+// Payload: {"cards":["3A AB 26 35", ...]}. Returns false if malformed (the old list is kept).
+bool parseCardList(const String &json, CardList &list) {
+  list.count = 0;
+  int pos = json.indexOf('[');
+  int end = json.indexOf(']', pos + 1);
+  if (!json.startsWith("{\"cards\":") || pos < 0 || end < 0) return false;
+  while (list.count < MAX_CARDS) {
+    int from = json.indexOf('"', pos + 1);
+    if (from < 0 || from > end) break;
+    int to = json.indexOf('"', from + 1);
+    if (to < 0 || to > end || to - from - 1 >= UID_STR_LEN) return false;
+    json.substring(from + 1, to).toCharArray(list.uid[list.count++], UID_STR_LEN);
+    pos = to;
+  }
+  return true;
+}
+
 void onMqttMessage(char *topic, byte *payload, unsigned int length) {
   char expected[96];
+  snprintf(expected, sizeof(expected), "%s/device/%s/cards", MQTT_TOPIC_PREFIX, DEVICE_ID);
+  if (strcmp(topic, expected) == 0) {
+    static CardList list;   // static: too big for the task stack
+    if (cardListQueue != nullptr && parseCardList(String((const char *)payload, length), list)) {
+      xQueueOverwrite(cardListQueue, &list);
+    } else {
+      Serial.println("[THE] danh sach tu web sai dinh dang, bo qua");
+    }
+    return;
+  }
   snprintf(expected, sizeof(expected), "%s/device/%s/barrier/command", MQTT_TOPIC_PREFIX, DEVICE_ID);
   if (strcmp(topic, expected) != 0 || length > 180 || barrierCommandQueue == nullptr) return;
   String json;
@@ -613,6 +696,8 @@ void networkTask(void *param) {
           char commandTopic[96];
           snprintf(commandTopic, sizeof(commandTopic), "%s/device/%s/barrier/command", MQTT_TOPIC_PREFIX, DEVICE_ID);
           mqtt.subscribe(commandTopic, 1);
+          snprintf(commandTopic, sizeof(commandTopic), "%s/device/%s/cards", MQTT_TOPIC_PREFIX, DEVICE_ID);
+          mqtt.subscribe(commandTopic, 1);
           netMqttOk = true;
           netNeedFullState = true;   // the main loop will resend the full state
         } else {
@@ -641,6 +726,7 @@ void initNetwork() {
   snprintf(topicStatus, sizeof(topicStatus), "%s/device/%s/status", MQTT_TOPIC_PREFIX, DEVICE_ID);
   mqttQueue = xQueueCreate(MQTT_QUEUE_LEN, sizeof(OutMsg));
   barrierCommandQueue = xQueueCreate(8, sizeof(BarrierCommand));
+  cardListQueue = xQueueCreate(1, sizeof(CardList));
   if (mqttQueue == nullptr) {
     Serial.println("MQTT: khong tao duoc hang doi -> tat mang");
     netEnabled = false;
@@ -654,7 +740,7 @@ void initNetwork() {
   mqtt.setKeepAlive(15);
   // Must stay below the 5 s task watchdog: connect() busy-waits this long if the broker accepts but never answers.
   mqtt.setSocketTimeout(2);
-  mqtt.setBufferSize(512);
+  mqtt.setBufferSize(1024);   // room for a list of 20 cards
   xTaskCreatePinnedToCore(networkTask, "net", 8192, nullptr, 1, nullptr, 0);
   Serial.print("MQTT: bat, topic goc = ");
   Serial.println(MQTT_TOPIC_PREFIX);
@@ -871,8 +957,8 @@ void pollRfid() {
     }
   } else {
     int idx = findCard(uid);
-    if (idx < 0) {
-      // Unknown card: deny. Guess the gate from the IRs to report it to the backend.
+    if (!cardUsable(idx)) {
+      // Unknown or locked card: deny. Guess the gate from the IRs to report it to the backend.
       const char *gate = "unknown";
       if (irIn.stable && !irOut.stable) gate = "in";
       else if (irOut.stable && !irIn.stable) gate = "out";
@@ -957,6 +1043,7 @@ void printCards() {
     Serial.print("  ");
     Serial.print(cards[i].uid);
     Serial.print(cards[i].inside ? "  TRONG bai" : "  ngoai bai");
+    if (!cards[i].allowed) Serial.print("  (khong con hop le)");
     Serial.println(cards[i].extra ? "  (tam)" : "");
   }
   Serial.print("Xe trong bai khong qua the: ");
@@ -1130,6 +1217,8 @@ void loop() {
   }
 
   processBarrierCommands();
+  static CardList newList;
+  if (cardListQueue != nullptr && xQueueReceive(cardListQueue, &newList, 0) == pdTRUE) applyCardList(newList);
 
   // 2. Decide whether to open a gate
   bool inWaiting  = carWaitingAt(gateIn, irIn);
