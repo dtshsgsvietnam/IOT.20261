@@ -109,7 +109,8 @@ const unsigned long CARD_VALID_MS = 10000;  // a scanned card stays valid for 10
 // Duplicate lines are skipped automatically.
 const char *ALLOWED_UIDS[] = {
   "3A AB 26 35",
-  "3A AB 26 35",
+  "FA 12 ED 9E",
+  "A7 3E ED 9E",
 };
 const uint8_t ALLOWED_COUNT = sizeof(ALLOWED_UIDS) / sizeof(ALLOWED_UIDS[0]);
 
@@ -724,7 +725,8 @@ void runGate(Gate &g, DebouncedInput &sensor, bool isEntry) {
     case GATE_CLOSED:
       if (g.wantOpen && servoFree()) {
         g.wantOpen = false;
-        g.carPassed = false;
+        // The car is usually already in front of the IR when the gate opens.
+        g.carPassed = sensor.stable;
         g.counted = false;
         g.openCard = g.reqCard;
         g.reqCard = -1;
@@ -738,6 +740,8 @@ void runGate(Gate &g, DebouncedInput &sensor, bool isEntry) {
       break;
 
     case GATE_OPENING:
+      // A car that leaves the IR while the arm is still rising must be counted too.
+      if (sensor.stable) g.carPassed = true;
       if (now - g.stateTime >= SERVO_MOVE_MS) setGateState(g, GATE_OPEN);
       break;
 
