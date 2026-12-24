@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-24T04:11:58.837Z",
+  "timestamp": "2026-12-24T09:04:49.395Z",
   "admin": [
     "/admin/parking",
     "/admin/sessions",
@@ -13,6 +13,26 @@
     "/customer/account",
     "/customer/billing"
   ],
+  "interactions": {
+    "fr7SessionFilter": {
+      "uid": "3A AB 26 35",
+      "from": "2026-12-17",
+      "to": "2026-12-24",
+      "rows": 1
+    },
+    "fr8CustomerCrud": {
+      "username": "uitest_092244",
+      "uid": "UI 09 22 44",
+      "created": true,
+      "editedPhone": "0988888888",
+      "lockedAndUnlocked": true
+    },
+    "fr6ChangePassword": {
+      "username": "uitest_092244",
+      "redirectedToLogin": true,
+      "reloginWithNewPassword": true
+    }
+  },
   "adminPageErrors": 0,
   "customerPageErrors": 0,
   "mobile": {

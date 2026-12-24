@@ -265,6 +265,7 @@ Sau khi hoàn thiện phiên bản đồ án, hệ thống có thể mở rộng
 ```text
 IOT.20261/
 ├── README.md                              # Tổng quan hệ thống & hướng dẫn chạy
+├── docker-compose.yml                     # Dựng toàn bộ 4 dịch vụ (DB, Broker, Backend, Frontend) bằng 1 lệnh
 ├── .env.example                           # Mẫu cấu hình biến môi trường (không commit .env)
 ├── firmware/
 │   ├── parking_node/                      # Firmware ESP32 (RFID, 5 IR, 2 Servo, LCD, MQTT 2 chiều, NVS)
@@ -272,16 +273,17 @@ IOT.20261/
 ├── backend/
 │   ├── sql/                               # 4 migration schema PostgreSQL (14 bảng)
 │   ├── src/                               # Express API (25 endpoints), MQTT client, WebSocket /ws, Billing
+│   ├── scripts/                           # Script kiểm thử tự động hệ thống & giao diện (Playwright)
 │   └── test/                              # 4 bộ unit test (Node test runner)
 ├── frontend/
 │   └── src/                               # Ứng dụng React + Vite (5 trang Admin, 4 trang Customer)
 ├── infra/
 │   ├── mosquitto/                         # Cấu hình Mosquitto 2.x cho LAN
-│   └── postgres/                          # Docker Compose PostgreSQL 16
+│   └── postgres/                          # Docker Compose PostgreSQL 16 riêng cho chế độ dev
 └── docs/
     ├── mqtt-topics.md                     # Hợp đồng MQTT 2 chiều (8 nhóm topic)
     ├── check_point_1/                     # Báo cáo tiến độ Checkpoint 1
-    ├── postman/                           # Bộ sưu tập kiểm thử Postman (25 API)
+    ├── postman/                           # Bộ sưu tập kiểm thử Postman (25 API, 29 requests)
     ├── testing/                           # Kế hoạch & biên bản kiểm thử FR/NFR, 4 kịch bản bất lợi, vận hành thử
     └── handover/                          # Hồ sơ bàn giao (6 phần) & Hồ sơ an toàn thông tin 12 mục
 ```
