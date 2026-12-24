@@ -1,0 +1,16 @@
+BUG - ESP32 rebooted when the MQTT broker was stopped/restarted (found on real hardware, 2026-12-24)
+
+Symptom : uptime dropped back after "docker compose stop backend broker". Serial (bug-watchdog-reboot.png):
+          "task_wdt: Task watchdog got triggered ... IDLE0 (CPU 0) ... CPU 0: net", 5 s after "[MQTT] ket noi".
+Cause   : PubSubClient.connect() busy-waits for the broker's answer. With setSocketTimeout(5) the network task
+          held core 0 for 5 s, the same as the ESP32 task watchdog limit (5 s), so the chip was reset.
+Fix     : mqtt.setSocketTimeout(2) in firmware/parking_node/parking_node.ino.
+
+Check after the fix, broker and backend stopped for about 9 s each time:
+  time      round  uptime (s)
+  22:58:46  -      30
+  22:59:01  1      49
+  22:59:14  2      61
+  22:59:28  3      76
+  22:59:41  4      90
+Uptime kept rising: 4 of 4 restarts without a reboot.

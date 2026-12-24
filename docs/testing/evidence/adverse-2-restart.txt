@@ -1,0 +1,13 @@
+KB2 - backend and broker stopped, then started again, real ESP32 (esp32-01), 2026-12-24
+Sources: docker compose logs, GET /api/parking, PostgreSQL.
+
+22:49:14  broker and backend stopped (down for about 25 s)
+          card FA 12 ED 9E enters the lot while the server is down (see adverse-2-restart.png)
+22:49:40.5  broker running
+22:49:40.6  esp32-01 reconnects by itself
+22:49:42.6  backend listening and subscribed
+22:49:43.1  web API shows device online, inside = 1 (correct)
+
+slot_events rows: 24 before, 24 after -> no duplicate slot history
+Note: Serial shows the ESP32 rebooted just before 22:49:25, during the outage (cause to be confirmed).
+Its card table was kept in NVS and it reconnected by itself after the reboot.

@@ -1,0 +1,14 @@
+NFR3 - WiFi hotspot turned off and on, real ESP32 (esp32-01), 2026-12-24
+Sources: Serial Monitor (nfr3-offline-gate.png), Windows WLAN event log, MQTT log. Same laptop clock.
+
+22:46:29.686  ESP32: WiFi lost
+22:46:42.668  Card FA 12 ED 9E scanned at the exit gate, no network
+22:46:42.707  Exit barrier opens (39 ms after the scan)
+22:46:43.831  Car passed, cars inside 0/3
+22:46:56.104  ESP32: WiFi back
+22:46:56-22:47:05  4 MQTT attempts fail (rc=-2): the laptop running the broker was on another WiFi network
+22:47:07.690  Laptop rejoins the hotspot
+22:47:11.626  ESP32 online again, state resent (inside = 0)
+
+Broker reachable -> ESP32 online: 3.9 s (target <= 10 s)
+ESP32 WiFi back  -> ESP32 online: 15.5 s, including about 11.6 s waiting for the laptop

@@ -1,0 +1,16 @@
+NFR1 - slot 1 change: Serial line on ESP32 -> WebSocket message in Chrome (same laptop clock), 2026-12-24
+Read from nfr1-latency-ws.png. Timer starts after the 2 s debounce.
+
+#  serial        websocket     diff_ms
+1  22:43:31.036  22:43:31.091  55
+2  22:43:34.446  22:43:34.462  16
+3  22:43:37.740  22:43:37.766  26
+4  22:43:40.227  22:43:40.216  -11
+5  22:43:43.106  22:43:43.084  -22
+6  22:43:46.225  22:43:46.238  13
+7  22:43:50.526  22:43:50.527  1
+8  22:43:53.040  22:43:53.088  48
+
+mean = 16 ms, max = 55 ms, target <= 2000 ms
+Negative values: the Arduino IDE stamps Serial lines late by up to a few tens of ms,
+so the result is reported as 'under 100 ms', not as an exact figure.
