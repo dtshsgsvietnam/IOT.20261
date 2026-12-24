@@ -1,0 +1,21 @@
+
+> smart-parking-backend@1.0.0 test
+> node --test
+
+✔ hourly fee handles grace and rounds subsequent hours (1.2659ms)
+✔ flat price and paid invoice snapshot remain stable (0.3565ms)
+✔ HTTP routes return expected unauthenticated responses (72.0736ms)
+✔ parses every firmware topic and preserves UID with spaces (2.8482ms)
+✔ rejects malformed or inconsistent messages without confusing topic types (1.0951ms)
+✔ barrier states are retained per gate and ACK is validated (0.3921ms)
+✔ password hashes use random salts and verify correctly (194.7771ms)
+✔ tokens are random and stored as hashes (0.7239ms)
+✔ date filters reject impossible dates (3.3305ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 672.1904

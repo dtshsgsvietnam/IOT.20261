@@ -97,10 +97,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Admin login 200 OK', () => pm.response.to.have.status(200));",
-                  "const data = pm.response.json();",
-                  "pm.test('Role is admin', () => pm.expect(data.role).to.eql('admin'));",
-                  "pm.test('Token returned', () => pm.expect(data.token).to.be.a('string').and.not.empty);",
-                  "pm.collectionVariables.set('adminToken', data.token);"
+                  "const loginPayload = pm.response.json();",
+                  "pm.test('Role is admin', () => pm.expect(loginPayload.role).to.eql('admin'));",
+                  "pm.test('Token returned', () => pm.expect(loginPayload.token).to.be.a('string').and.not.empty);",
+                  "pm.collectionVariables.set('adminToken', loginPayload.token);"
                 ]
               }
             }
@@ -124,9 +124,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Customer login 200 OK', () => pm.response.to.have.status(200));",
-                  "const data = pm.response.json();",
-                  "pm.test('Role is customer', () => pm.expect(data.role).to.eql('customer'));",
-                  "pm.collectionVariables.set('customerToken', data.token);"
+                  "const loginPayload = pm.response.json();",
+                  "pm.test('Role is customer', () => pm.expect(loginPayload.role).to.eql('customer'));",
+                  "pm.collectionVariables.set('customerToken', loginPayload.token);"
                 ]
               }
             }
