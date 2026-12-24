@@ -1,0 +1,24 @@
+Unit tests rerun on 25/12/2026 (Vietnam time) after card sync and the pending-invoice fix (commit 0f251f5).
+$ cd backend; npm test
+
+✔ hourly fee handles grace and rounds subsequent hours (0.8599ms)
+✔ flat price and paid invoice snapshot remain stable (0.2711ms)
+✔ a reported transfer keeps its amount when the price changes (0.3943ms)
+[MQTT] only the first 20 of 25 cards are sent
+✔ card list skips locked cards and UIDs the reader cannot produce (0.8809ms)
+✔ card list is capped at 20 cards and can be empty (0.688ms)
+✔ HTTP routes return expected unauthenticated responses (49.6994ms)
+✔ parses every firmware topic and preserves UID with spaces (2.1374ms)
+✔ rejects malformed or inconsistent messages without confusing topic types (0.7141ms)
+✔ barrier states are retained per gate and ACK is validated (0.2812ms)
+✔ password hashes use random salts and verify correctly (141.2045ms)
+✔ tokens are random and stored as hashes (0.683ms)
+✔ date filters reject impossible dates (1.8768ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 406.4132

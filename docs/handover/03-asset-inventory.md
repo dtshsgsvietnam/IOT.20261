@@ -35,5 +35,5 @@
 |---|---|---|---|---|
 | **Database** | PostgreSQL `16-alpine` (Docker) | `127.0.0.1` *(chỉ nội bộ)* | `5432/TCP` | 16 bảng (`001`→`004`), lưu dữ liệu lâu dài tại volume `parking_pgdata` |
 | **MQTT Broker** | Eclipse Mosquitto `2.x` | `0.0.0.0` *(mạng LAN demo)* | `1883/TCP` | Cần mở Firewall Inbound TCP `1883` cho ESP32 |
-| **Backend API + WS** | Node.js + Express 5 + `ws` | `0.0.0.0` | `3000/TCP` | 25 REST endpoints + WebSocket `/ws?token=...` |
+| **Backend API + WS** | Node.js + Express 5 + `ws` | `0.0.0.0` | `3000/TCP` | 28 REST endpoints + WebSocket `/ws?token=...` |
 | **Frontend Web** | React 18 + Vite / Nginx 1.27 (Docker) | `0.0.0.0` (Docker) / `localhost` (dev) | `5173/TCP` | Proxy sẵn `/api` và `/ws` về cổng `3000` |

@@ -1,0 +1,7 @@
+NFR4, hung device: simulated on a separate stack (temporary PostgreSQL, Mosquitto and backend from this repo), not on the real ESP32.
+Date: 25/12/2026 (Vietnam time), about 01:08. One run.
+The simulated device publishes online, 3 slot states and lot/summary once, then sends nothing. Its MQTT connection stays open (keep-alive still answered), so Last Will does not fire.
+
+GET /api/parking every 0.2 s:
+  0.2 s: online, slots occupied,free,free, free = 2
+ 45.0 s: offline, slots unknown,unknown,unknown, free = null (MQTT still connected)

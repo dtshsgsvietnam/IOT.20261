@@ -1,0 +1,7 @@
+npm audit, 25/12/2026 (Vietnam time)
+
+== backend
+found 0 vulnerabilities
+
+== frontend
+found 0 vulnerabilities

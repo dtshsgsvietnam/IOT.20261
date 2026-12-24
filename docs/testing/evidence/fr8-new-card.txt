@@ -1,0 +1,64 @@
+02:00:01 WEB added new card AE 37 EC 9E
+02:00:01 MQTT 1798138801.085052013 0 parking/device/esp32-01/cards {"cards":["3A AB 26 35","FA 12 ED 9E","A7 3E ED 9E","AE 37 EC 9E"]}
+02:00:08 watching
+02:01:19 MQTT 1798138879.402880229 0 parking/access/event {"uid":"A7 3E ED 9E","gate":"in","result":"granted","reason":"ok","device":"esp32-01","uptime":8972}
+02:01:19 MQTT 1798138879.475561902 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"opening","device":"esp32-01","uptime":8972}
+02:01:20 MQTT 1798138879.985505650 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"open","device":"esp32-01","uptime":8973}
+02:01:31 MQTT 1798138890.786061507 0 parking/access/passed {"uid":"A7 3E ED 9E","gate":"in","device":"esp32-01","uptime":8983}
+02:01:31 MQTT 1798138890.948705848 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"wait_close","device":"esp32-01","uptime":8983}
+02:01:31 MQTT 1798138891.082611331 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"open","device":"esp32-01","uptime":8984}
+02:01:34 MQTT 1798138893.683887780 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"wait_close","device":"esp32-01","uptime":8986}
+02:01:34 MQTT 1798138893.889724238 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"open","device":"esp32-01","uptime":8986}
+02:01:34 MQTT 1798138894.186584133 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"wait_close","device":"esp32-01","uptime":8987}
+02:01:35 MQTT 1798138895.592312318 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"open","device":"esp32-01","uptime":8988}
+02:01:36 MQTT 1798138895.894382180 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"wait_close","device":"esp32-01","uptime":8988}
+02:01:37 MQTT 1798138897.402257865 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"closing","device":"esp32-01","uptime":8990}
+02:01:37 MQTT 1798138897.660025135 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"opening","device":"esp32-01","uptime":8990}
+02:01:37 OK entry gate re-lifted while closing
+02:01:38 MQTT 1798138898.251276203 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"open","device":"esp32-01","uptime":8991}
+02:01:44 MQTT 1798138904.797104779 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"wait_close","device":"esp32-01","uptime":8997}
+02:01:45 MQTT 1798138905.180755335 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"open","device":"esp32-01","uptime":8998}
+02:01:45 MQTT 1798138905.766534706 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"wait_close","device":"esp32-01","uptime":8998}
+02:01:47 MQTT 1798138907.282551244 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"closing","device":"esp32-01","uptime":9000}
+02:01:47 MQTT 1798138907.568978409 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"opening","device":"esp32-01","uptime":9000}
+02:01:47 OK entry gate re-lifted while closing
+02:01:48 MQTT 1798138908.185206775 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"open","device":"esp32-01","uptime":9001}
+02:01:50 MQTT 1798138909.997179940 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"wait_close","device":"esp32-01","uptime":9003}
+02:01:50 MQTT 1798138910.729962651 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"open","device":"esp32-01","uptime":9003}
+02:01:51 MQTT 1798138911.243350136 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"wait_close","device":"esp32-01","uptime":9004}
+02:01:52 MQTT 1798138912.503633940 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"open","device":"esp32-01","uptime":9005}
+02:01:53 MQTT 1798138912.916525426 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"wait_close","device":"esp32-01","uptime":9005}
+02:01:54 MQTT 1798138914.422152357 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"closing","device":"esp32-01","uptime":9007}
+02:01:54 MQTT 1798138914.728287970 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"opening","device":"esp32-01","uptime":9007}
+02:01:54 OK entry gate re-lifted while closing
+02:01:55 MQTT 1798138915.344529203 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"open","device":"esp32-01","uptime":9008}
+02:01:55 MQTT 1798138915.539470326 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"wait_close","device":"esp32-01","uptime":9008}
+02:01:57 MQTT 1798138917.054065297 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"closing","device":"esp32-01","uptime":9010}
+02:01:57 MQTT 1798138917.659348616 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"closed","device":"esp32-01","uptime":9010}
+02:02:13 MQTT 1798138933.074255177 0 parking/access/event {"uid":"A7 3E ED 9E","gate":"out","result":"granted","reason":"ok","device":"esp32-01","uptime":9026}
+02:02:14 MQTT 1798138933.233836769 0 parking/device/esp32-01/barrier/out/state {"gate":"out","state":"opening","device":"esp32-01","uptime":9026}
+02:02:14 MQTT 1798138933.692861357 0 parking/device/esp32-01/barrier/out/state {"gate":"out","state":"open","device":"esp32-01","uptime":9026}
+02:02:14 MQTT 1798138934.084949959 0 parking/access/passed {"uid":"A7 3E ED 9E","gate":"out","device":"esp32-01","uptime":9027}
+02:02:16 MQTT 1798138935.503667720 0 parking/device/esp32-01/barrier/out/state {"gate":"out","state":"wait_close","device":"esp32-01","uptime":9027}
+02:02:16 MQTT 1798138935.504068483 0 parking/device/esp32-01/barrier/out/state {"gate":"out","state":"open","device":"esp32-01","uptime":9027}
+02:02:16 MQTT 1798138935.504482369 0 parking/device/esp32-01/barrier/out/state {"gate":"out","state":"wait_close","device":"esp32-01","uptime":9027}
+02:02:17 MQTT 1798138936.209286487 0 parking/device/esp32-01/barrier/out/state {"gate":"out","state":"closing","device":"esp32-01","uptime":9029}
+02:02:17 MQTT 1798138936.808925746 0 parking/device/esp32-01/barrier/out/state {"gate":"out","state":"closed","device":"esp32-01","uptime":9029}
+02:03:43 MQTT 1798139023.647071686 0 parking/access/event {"uid":"AE 37 EC 9E","gate":"in","result":"granted","reason":"ok","device":"esp32-01","uptime":9116}
+02:03:43 MQTT 1798139023.706117361 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"opening","device":"esp32-01","uptime":9116}
+02:03:44 MQTT 1798139024.254382517 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"open","device":"esp32-01","uptime":9117}
+02:03:45 MQTT 1798139025.793432906 0 parking/access/passed {"uid":"AE 37 EC 9E","gate":"in","device":"esp32-01","uptime":9118}
+02:03:45 MQTT 1798139025.907780697 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"wait_close","device":"esp32-01","uptime":9118}
+02:03:46 MQTT 1798139025.967657524 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"open","device":"esp32-01","uptime":9118}
+02:03:46 MQTT 1798139026.115816587 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"wait_close","device":"esp32-01","uptime":9119}
+02:03:47 MQTT 1798139027.579962773 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"closing","device":"esp32-01","uptime":9120}
+02:03:48 MQTT 1798139028.210261986 0 parking/device/esp32-01/barrier/in/state {"gate":"in","state":"closed","device":"esp32-01","uptime":9121}
+02:03:50 WEB locked card while car inside
+02:03:51 MQTT 1798139029.985134605 0 parking/device/esp32-01/cards {"cards":["3A AB 26 35","FA 12 ED 9E","A7 3E ED 9E"]}
+02:04:19 MQTT 1798139059.085025092 0 parking/access/event {"uid":"AE 37 EC 9E","gate":"out","result":"granted","reason":"ok","device":"esp32-01","uptime":9152}
+02:04:19 MQTT 1798139059.185355659 0 parking/device/esp32-01/barrier/out/state {"gate":"out","state":"opening","device":"esp32-01","uptime":9152}
+02:04:20 MQTT 1798139059.698769946 0 parking/device/esp32-01/barrier/out/state {"gate":"out","state":"open","device":"esp32-01","uptime":9152}
+02:04:21 MQTT 1798139060.530220979 0 parking/access/passed {"uid":"AE 37 EC 9E","gate":"out","device":"esp32-01","uptime":9153}
+02:04:21 OK locked card left
+02:04:21 MQTT 1798139060.583099950 0 parking/device/esp32-01/barrier/out/state {"gate":"out","state":"wait_close","device":"esp32-01","uptime":9153}
+02:04:21 END lift=true entered=true lockedExit=true
