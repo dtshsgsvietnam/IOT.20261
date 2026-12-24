@@ -25,6 +25,9 @@ const ERROR_MESSAGES_VI = {
   'Manual changes are disabled while the MQTT device is online':
     'Thiết bị ESP32 đang online — tạm khóa thao tác thủ công để tránh lệch dữ liệu với phần cứng.',
   'from must be before to': 'Ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc.',
+  obstacle: 'Có xe dưới barie, không thể đóng.',
+  busy: 'Barie đang chuyển động, vui lòng thử lại sau.',
+  full: 'Bãi đã đầy, không thể mở cổng vào.',
 };
 
 export function translateError(rawMessage, status) {
