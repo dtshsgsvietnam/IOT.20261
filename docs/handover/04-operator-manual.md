@@ -21,6 +21,10 @@ Truy cập địa chỉ Web của bãi xe và đăng nhập bằng tài khoản 
 - **Thanh toán:** Xem danh sách hóa đơn các lượt đã ra, tổng số tiền cần đóng, quét **mã QR chuyển khoản** và bấm nút **Báo đã chuyển khoản** để nhân viên xác nhận.
 - **Thẻ & Tài khoản:** Kiểm tra mã thẻ RFID của mình, tình trạng khóa/mở và **đổi mật khẩu** đăng nhập định kỳ.
 
+![Giao diện Khách hàng trên máy tính](../testing/evidence/fr6-customer-ui.png)
+
+![Giao diện Khách hàng trên màn hình điện thoại](../testing/evidence/nfr5-responsive.png)
+
 ---
 
 ## 2. Hướng dẫn dành cho Nhân viên Quản lý (Admin)
@@ -36,13 +40,23 @@ Truy cập địa chỉ Web của bãi xe và đăng nhập bằng tài khoản 
   - *Lưu ý an toàn:* Hệ thống sẽ **tự động từ chối lệnh Đóng** nếu cảm biến phát hiện đang có xe bên dưới thanh chắn để tránh làm hư hại phương tiện.
 - **Theo dõi cảnh báo tức thì:** Khi có thẻ lạ quẹt vào cổng, bãi đầy hoặc thiết bị mất nguồn, bảng cảnh báo nổi góc màn hình và bảng *10 lượt quét thẻ gần nhất* sẽ cập nhật ngay lập tức.
 
+![Giao diện Admin — Trạng thái bãi đỗ và Điều khiển Barie](../testing/evidence/fr11-remote-barrier.png)
+
 ### 2.2. Quản lý Phiên gửi xe & Khách hàng
 - **Lịch sử ra/vào:** Tìm kiếm lượt gửi theo mã thẻ UID hoặc lọc theo khoảng ngày (`Từ ngày` – `Đến ngày`).
 - **Khách hàng:** Bấm **Thêm khách hàng** để tạo tài khoản mới kèm mã thẻ RFID; bấm **Sửa** để cập nhật họ tên/SĐT; bấm **Khóa thẻ** khi khách báo mất thẻ *(lưu ý báo bộ phận kỹ thuật cập nhật danh sách thẻ ở bộ điều khiển cổng)*.
+
+![Giao diện Admin — Lịch sử ra/vào và bộ lọc](../testing/evidence/fr7-sessions.png)
+
+![Giao diện Admin — Quản lý khách hàng và thẻ RFID](../testing/evidence/fr8-customers.png)
 
 ### 2.3. Cài đặt bảng giá & Xác nhận Thanh toán (*Thanh toán*)
 - Điều chỉnh chế độ tính phí (**Theo giờ** hoặc **Đồng giá theo lượt**), thời gian miễn phí đầu (`phút`) và thông tin tài khoản ngân hàng tạo mã QR.
 - Khi khách bấm báo đã chuyển khoản QR, hóa đơn chuyển sang trạng thái **Chờ xác nhận** ngay trên màn hình Admin → nhân viên đối chiếu tiền vào tài khoản rồi bấm **Xác nhận đã thu tiền**.
 
+![Giao diện Admin — Cài đặt bảng giá và xác nhận hóa đơn](../testing/evidence/fr12-billing-realtime.png)
+
 ### 2.4. Giám sát phần cứng (*Trạng thái phần cứng*)
 - Kiểm tra trạng thái `ONLINE` / `OFFLINE` của bộ điều khiển cổng `esp32-01`, thời điểm nhận tín hiệu gần nhất và trạng thái đóng/mở thực tế của hai barie.
+
+![Giao diện Admin — Giám sát trạng thái phần cứng](../testing/evidence/fr9-hardware.png)
