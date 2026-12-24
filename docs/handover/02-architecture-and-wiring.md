@@ -26,7 +26,7 @@
 ┌────────────────────────────────────────────────────────────────────────┐
 │ LỚP 3 — MÁY CHỦ & LƯU TRỮ                                              │
 │  • Eclipse Mosquitto 2.x (MQTT Broker)                                 │
-│  • Backend Node.js + Express (30 REST API, MQTT client, Billing, WS)   │
+│  • Backend Node.js + Express (28 REST API, MQTT client, Billing, WS)   │
 │  • PostgreSQL 16 (16 bảng: accounts, customers, rfid_cards, slots,     │
 │    sessions, gate_passages, pricing_config, payments, barriers...)     │
 └────────────────────────────────────────────────────────────────────────┘

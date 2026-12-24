@@ -44,7 +44,7 @@ Truy cập địa chỉ Web của bãi xe và đăng nhập bằng tài khoản 
 
 ### 2.2. Quản lý Phiên gửi xe & Khách hàng
 - **Lịch sử ra/vào:** Tìm kiếm lượt gửi theo mã thẻ UID hoặc lọc theo khoảng ngày (`Từ ngày` – `Đến ngày`).
-- **Khách hàng:** Bấm **Thêm khách hàng** để tạo tài khoản mới kèm mã thẻ RFID; bấm **Sửa** để cập nhật họ tên/SĐT; bấm **Khóa thẻ** khi khách báo mất thẻ *(danh sách thẻ mới được gửi ngay xuống ESP32 qua MQTT, cổng vào từ chối thẻ bị khóa; xe đang trong bãi vẫn quẹt ra được)*. Khi thêm khách phải đặt mật khẩu riêng và đánh dấu xác nhận khách đồng ý cho lưu thông tin. Khi khách ngừng dùng và yêu cầu xóa dữ liệu, bấm **Xóa** (không hoàn tác được, chỉ làm được khi xe đã ra khỏi bãi).
+- **Khách hàng:** Bấm **Thêm khách hàng** để tạo tài khoản mới kèm mã thẻ RFID; bấm **Sửa** để cập nhật họ tên/SĐT; bấm **Khóa thẻ** khi khách báo mất thẻ *(danh sách thẻ mới được gửi ngay xuống ESP32 qua MQTT, cổng vào từ chối thẻ bị khóa; xe đang trong bãi vẫn quẹt ra được)*.
 
 ![Giao diện Admin — Lịch sử ra/vào và bộ lọc](../testing/evidence/fr7-sessions.png)
 

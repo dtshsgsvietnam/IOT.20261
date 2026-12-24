@@ -349,6 +349,7 @@ CORS_ORIGIN=http://localhost:5173
 TOKEN_HOURS=12
 SEED_ADMIN_PASSWORD=your-admin-password
 SEED_CUSTOMER_PASSWORD=your-customer-password
+DEFAULT_CUSTOMER_PASSWORD=your-temp-password
 
 MQTT_ENABLED=true
 MQTT_URL=mqtt://127.0.0.1:1883
