@@ -41,6 +41,7 @@ Firmware publish đúng như mô tả dưới đây; backend phải subscribe v�
 | `parking/lot/summary` | Thiết bị → Server | **Có** | Có xe đi qua cổng; lệnh Serial `x`; sau mỗi lần kết nối; định kỳ 30 giây (heartbeat) |
 | `parking/device/<id>/status` | Thiết bị / Broker → Server | **Có** | `online` khi kết nối; `offline` do broker gửi thay khi thiết bị mất kết nối (Last Will) |
 | `parking/device/<id>/barrier/command` | Backend → Thiết bị | Không | Admin gửi lệnh mở/đóng một cổng |
+| `parking/device/<id>/cards` | Backend → Thiết bị | **Có** | Danh sách thẻ hợp lệ; gửi khi backend kết nối broker và mỗi lần web thêm/đổi/khóa thẻ |
 | `parking/device/<id>/barrier/ack` | Thiết bị → Backend | Không | Chấp nhận hoặc từ chối lệnh, theo `id` |
 | `parking/device/<id>/barrier/<in|out>/state` | Thiết bị → Backend | **Có** | Trạng thái thực của hai barrier, gửi lại khi kết nối |
 
@@ -217,7 +218,7 @@ Hợp đồng được thiết kế để mở rộng mà **không phá vỡ** p
 | Thêm loại cảm biến mới | Tạo nhóm topic mới theo mẫu `parking/<loại>/<id>/<state\|event>` |
 | Thêm ESP32 thứ hai | `DEVICE_ID` mới (ví dụ `esp32-02`); trường `device` trong payload cho biết tin đến từ thiết bị nào |
 | Gửi lệnh xuống barrier | Đã triển khai qua MQTT, xem mục 6.1 |
-| Đồng bộ danh sách thẻ | Chưa triển khai; danh sách vẫn ở firmware |
+| Đồng bộ danh sách thẻ | Đã triển khai qua MQTT, xem mục 6.2 |
 
 Quy tắc chọn **retained**: nếu tin mô tả **trạng thái hiện tại** (cái gì đang là) thì retained;
 nếu tin mô tả **một việc vừa xảy ra** (sự kiện) thì không retained.
@@ -246,4 +247,19 @@ Payload: {"id":"550e8400-e29b-41d4-a716-446655440000","gate":"in","action":"open
 
 `state` là `closed`, `opening`, `open`, `wait_close`, `closing`. Lệnh đóng bị từ chối khi IR cổng còn phát hiện xe. Firmware vẫn tự đóng sau khi xe qua hoặc 10 giây không thấy xe; backend/web không tự giả lập việc đóng. Mở cổng vào bằng web vẫn kiểm tra bãi đầy theo số xe của firmware. Mở thủ công thành công và có xe qua sẽ gửi `access/passed` với UID rỗng, được tính là xe không thẻ.
 
-Thẻ RFID vẫn nằm trong `ALLOWED_UIDS` của firmware. API thêm/khóa/đổi thẻ trên web chưa truyền quyền xuống cổng; UID cần được cập nhật ở cả hai nơi cho demo. Broker hiện cho phép kết nối anonymous trên LAN lớp học, vì vậy chỉ chạy lệnh barrier trên mạng tin cậy; khi triển khai ngoài LAN cần xác thực broker và TLS.
+Broker hiện cho phép kết nối anonymous trên LAN lớp học, nên ai trong mạng cũng gửi được lệnh barrier và danh sách thẻ. Chỉ chạy trên mạng tin cậy; khi triển khai ngoài LAN cần xác thực broker và TLS.
+
+### 6.2. Đồng bộ danh sách thẻ từ web
+
+Web là nơi quản lý thẻ. Backend publish **toàn bộ** danh sách thẻ hợp lệ (không bị khóa), QoS 1, **retained**:
+
+```text
+Topic: parking/device/esp32-01/cards
+Payload: {"cards":["3A AB 26 35","FA 12 ED 9E"]}
+```
+
+- Gửi cả danh sách chứ không gửi từng thay đổi: thiết bị mất mạng rồi nối lại chỉ cần nhận tin retained mới nhất là đúng.
+- Tối đa 20 thẻ. Backend bỏ qua UID không đúng định dạng ở mục 1.
+- Thiết bị lưu danh sách vào NVS, nên mất mạng hoặc mất điện cổng vẫn chạy. `ALLOWED_UIDS` trong firmware chỉ dùng khi thiết bị **chưa từng** nhận danh sách.
+- Thẻ bị khóa hoặc bị đổi khi xe **đang trong bãi**: vẫn cho **ra**, sau đó mới bị từ chối. Thẻ bị từ chối báo `reason` là `unknown_card`, vì thiết bị chỉ biết thẻ không có trong danh sách.
+- Payload sai định dạng thì thiết bị bỏ qua và giữ danh sách cũ.

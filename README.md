@@ -242,7 +242,7 @@ Các chức năng đã triển khai và tích hợp đầu cuối (End-to-End):
 
 **Giới hạn phạm vi hiện tại:**
 
-- Danh sách thẻ hợp lệ (`ALLOWED_UIDS`) lưu cố định trong firmware ESP32; thêm/khóa thẻ trên Web chưa đẩy xuống cổng.
+- Thẻ thêm/đổi/khóa trên Web được đồng bộ xuống ESP32 qua MQTT (tối đa 20 thẻ). `ALLOWED_UIDS` trong firmware chỉ dùng khi thiết bị chưa từng nhận danh sách.
 - Thanh toán QR xác nhận thủ công bởi Admin (`pending_confirm` → `paid`), chưa nối webhook ngân hàng.
 - Broker Mosquitto chạy cổng `1883` anonymous trong mạng LAN demo (khi triển khai thực tế nâng cấp lên MQTTS `8883` + mTLS).
 
@@ -471,7 +471,7 @@ mosquitto_pub -h 127.0.0.1 -r -t "parking/device/esp32-01/status" -m "offline"
    - Mở `firmware/parking_node/parking_node.ino` và Upload. *(Lưu ý đấu dây: **RC522 cấp nguồn 3.3V, không cắm 5V**; sơ đồ chân nằm ở đầu file `.ino`.)*
 
 4. **Khớp UID thẻ RFID thật:**
-   - Quẹt thẻ lên RC522, đọc UID trên Serial Monitor (dạng `3A AB 26 35`), cập nhật vào `ALLOWED_UIDS[]` trong `firmware/parking_node/parking_node.ino` (hoặc dùng lệnh `a` trên Serial để thêm thẻ tạm 15 giây) và cập nhật cùng UID đó cho khách hàng trên web Admin → **Khách hàng**.
+   - Quẹt thẻ lên RC522, đọc UID trên Serial Monitor (dạng `3A AB 26 35`), rồi thêm UID đó cho khách hàng trên web Admin → **Khách hàng**. Web tự gửi danh sách thẻ xuống ESP32, không cần nạp lại code.
 
 5. **Kiểm thử thực tế:**
    - Che cảm biến IR ô đỗ liên tục **> 2 giây** → ô trên web đổi `Có xe`; bỏ ra > 2 giây → đổi `Trống`.

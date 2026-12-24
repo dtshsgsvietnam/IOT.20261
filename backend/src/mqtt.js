@@ -4,6 +4,7 @@ import { parseMqttMessage } from './mqtt-contract.js';
 import { applyMqttMessage } from './mqtt-store.js';
 import { emitRealtime } from './realtime.js';
 import { bindBarrierClient, receiveBarrierAck } from './barrier-control.js';
+import { bindCardClient, publishCards } from './card-sync.js';
 import { pool } from './db.js';
 
 export function startMqtt() {
@@ -21,6 +22,7 @@ export function startMqtt() {
   }
   const client = mqtt.connect(config.mqttUrl, options);
   bindBarrierClient(client);
+  bindCardClient(client);
   const prefix = config.mqttTopicPrefix;
   const topics = [
     `${prefix}/slot/+/state`, `${prefix}/access/event`, `${prefix}/access/passed`,
@@ -29,6 +31,7 @@ export function startMqtt() {
   ];
   let pending = Promise.resolve();
   client.on('connect', () => {
+    publishCards();
     client.subscribe(topics, { qos: 0 }, error => {
       if (error) console.error('[MQTT] subscribe failed:', error);
       else console.log('[MQTT] subscribed:', topics.join(', '));
