@@ -44,7 +44,6 @@ export function buildDisplaySlots(slots = []) {
 export function summarizeDisplaySlots(slots = []) {
   const all = buildDisplaySlots(slots).filter((s) => s.isReal);
   return {
-    total: all.length,
     free: all.filter((s) => s.state === 'free').length,
     occupied: all.filter((s) => s.state === 'occupied').length,
     unknown: all.filter((s) => s.state === 'unknown').length,

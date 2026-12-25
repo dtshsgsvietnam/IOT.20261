@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
-import { summarizeDisplaySlots } from '../components/ParkingMap';
 import { useAuth } from '../context/AuthContext';
 
 export default function LoginPage() {
@@ -52,7 +51,6 @@ export default function LoginPage() {
     }
   };
 
-  const displayStats = publicStatus ? summarizeDisplaySlots(publicStatus.slots) : null;
   const isOffline = publicStatus?.deviceStatus === 'offline';
 
   return (
@@ -63,13 +61,13 @@ export default function LoginPage() {
           <h1>Smart Parking</h1>
           <p>Hệ thống quản lý bãi đỗ xe thông minh</p>
 
-          {displayStats && (
+          {publicStatus && (
             <div className={`login-status-pill ${isOffline ? 'is-offline' : ''}`}>
               <i className="login-status-dot" aria-hidden="true" />
               <span>
                 {isOffline
                   ? 'Thiết bị tạm ngoại tuyến'
-                  : `Còn ${displayStats.free} / ${displayStats.total} chỗ trống`}
+                  : `Còn ${publicStatus.free ?? '—'}/${publicStatus.total} chỗ trống`}
               </span>
             </div>
           )}
