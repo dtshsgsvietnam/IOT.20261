@@ -16,7 +16,7 @@
 |---|---|---|---|---|
 | Unit Test Backend (5 bộ: `billing`, `card-sync`, `http`, `mqtt-contract`, `security`) | `cd backend; npm test` | Pass 100%, 0 fail | **Đạt: 12/12 pass, 0 fail** (chạy lại 25/12/2026). | [unit-backend-2026-12-25.txt](evidence/unit-backend-2026-12-25.txt) |
 | Mô phỏng Firmware Wokwi (5 kịch bản tự động trong `firmware/wokwi/parking.test.yaml`) | Wokwi Simulator | Pass 5/5 case (vào hợp lệ, đã trong bãi từ chối, ra hợp lệ, thẻ lạ từ chối, bãi đầy từ chối) | **Chưa kiểm thử:** máy chưa có Wokwi CLI / phiên mô phỏng. | — |
-| Bộ sưu tập API tự động (Postman Collection) | Newman chạy `docs/postman/smart-parking.postman_collection.json` | Pass 100% các assertion (`200`, `401`, `403`, `409`, `503`) | **Đạt: 29/29 request, 49/49 assertion;** ghi nhận HTTP `200`, `204`, `401`, `403`, `503`. Chưa có case tạo `409` trong collection. | [01-postman-runner.md](evidence/01-postman-runner.md) |
+| Bộ sưu tập API tự động (Postman Collection) | Newman chạy `docs/postman/smart-parking.postman_collection.json` | Pass 100% các assertion (`200`, `401`, `403`, `409`, `503`) | **Đạt: 29/29 request, 49/49 assertion;** ghi nhận HTTP `200`, `204`, `401`, `403`, `503`. Chưa có case tạo `409` trong collection. Chạy lại 25/12/2026: vẫn 29/29 và 49/49; `test:system` và `test:ui` (9 trang, 0 lỗi JavaScript) cũng đạt, trên bản dựng riêng với cơ sở dữ liệu trống. | [01-postman-runner.md](evidence/01-postman-runner.md) |
 
 ---
 
