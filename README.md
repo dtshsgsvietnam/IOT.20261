@@ -236,7 +236,7 @@ Các chức năng đã triển khai và tích hợp đầu cuối (End-to-End):
 - [x] Hiển thị số chỗ còn trống và thông báo trạng thái trên LCD 1602 I2C.
 - [x] Gửi dữ liệu hai chiều qua MQTT (Mosquitto) và đẩy cập nhật thời gian thực qua **WebSocket (`/ws`)**.
 - [x] Giao diện web React cho **Khách hàng** và **Admin** có phân quyền RBAC.
-- [x] Lưu lịch sử phiên gửi xe, lượt qua cổng, log quét thẻ trên PostgreSQL (14 bảng).
+- [x] Lưu lịch sử phiên gửi xe, lượt qua cổng, log quét thẻ trên PostgreSQL (16 bảng).
 - [x] Tính phí gửi xe theo cấu hình bảng giá và quy trình **thanh toán QR realtime** (Admin xác nhận).
 - [x] Theo dõi trạng thái kết nối thiết bị (`ONLINE` / `OFFLINE` qua Last Will + cảnh báo `UNKNOWN`).
 
@@ -271,7 +271,7 @@ IOT.20261/
 │   ├── parking_node/                      # Firmware ESP32 (RFID, 5 IR, 2 Servo, LCD, MQTT 2 chiều, NVS)
 │   └── wokwi/                             # Sơ đồ mô phỏng & kịch bản kiểm thử tự động Wokwi
 ├── backend/
-│   ├── sql/                               # 4 migration schema PostgreSQL (14 bảng)
+│   ├── sql/                               # 4 migration schema PostgreSQL (16 bảng)
 │   ├── src/                               # Express API (25 endpoints), MQTT client, WebSocket /ws, Billing
 │   ├── scripts/                           # Script kiểm thử tự động hệ thống & giao diện (Playwright)
 │   └── test/                              # 4 bộ unit test (Node test runner)
@@ -281,9 +281,9 @@ IOT.20261/
 │   ├── mosquitto/                         # Cấu hình Mosquitto 2.x cho LAN
 │   └── postgres/                          # Docker Compose PostgreSQL 16 riêng cho chế độ dev
 └── docs/
-    ├── mqtt-topics.md                     # Hợp đồng MQTT 2 chiều (8 nhóm topic)
+    ├── mqtt-topics.md                     # Hợp đồng MQTT 2 chiều (9 nhóm topic)
     ├── check_point_1/                     # Báo cáo tiến độ Checkpoint 1
-    ├── postman/                           # Bộ sưu tập kiểm thử Postman (25 API, 29 requests)
+    ├── postman/                           # Bộ sưu tập kiểm thử Postman (29 requests)
     ├── testing/                           # Kế hoạch & biên bản kiểm thử FR/NFR, 4 kịch bản bất lợi, vận hành thử
     └── handover/                          # Hồ sơ bàn giao (6 phần) & Hồ sơ an toàn thông tin 12 mục
 ```

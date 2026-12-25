@@ -1,0 +1,10 @@
+Bug: an invoice in "pending_confirm" could never be confirmed after the price list changed.
+Date: 25/12/2026 (Vietnam time). Temporary PostgreSQL + backend from this repo, not the running system.
+
+Steps: customer reports a transfer of 120000 -> admin changes pricing to flat 10000 -> admin confirms.
+
+Before the fix:  confirm -> HTTP 409 "Invoice amount changed; refresh before confirming" (every retry too)
+After commit 0f251f5:
+  confirm with a wrong amount -> 409
+  confirm with 120000         -> 200, status paid, amount 120000
+  confirm a second time       -> 409 "Invoice already paid"

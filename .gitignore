@@ -26,3 +26,7 @@ infra/mosquitto/log/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Report: only the final PDF is tracked
+docs/reports/*
+!docs/reports/main.pdf

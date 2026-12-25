@@ -1,0 +1,15 @@
+NFR5, phone width: headless Chrome, viewport 375x812, running system, pages opened only (no data changed).
+Date: 25/12/2026 (Vietnam time), about 01:08.
+
+/admin/parking         documentWidth = 375, JavaScript errors = 0
+/admin/sessions        documentWidth = 375, JavaScript errors = 0
+/admin/customers       documentWidth = 375, JavaScript errors = 0
+/admin/billing         documentWidth = 375, JavaScript errors = 0
+/admin/hardware        documentWidth = 375, JavaScript errors = 0
+/customer/parking      documentWidth = 375, JavaScript errors = 0
+/customer/sessions     documentWidth = 375, JavaScript errors = 0
+/customer/account      documentWidth = 375, JavaScript errors = 0
+/customer/billing      documentWidth = 375, JavaScript errors = 0
+
+Desktop size 1920x1080, resident pages (same date): /customer/parking, /customer/sessions, /customer/account, /customer/billing
+all: documentWidth = 1920, JavaScript errors = 0

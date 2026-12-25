@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { pool, transaction } from './db.js';
 import { HttpError, positiveId, requiredString, asyncRoute } from './http.js';
-import { calculateFee, invoiceFor, mapPricing } from './billing.js';
+import { amountToConfirm, calculateFee, invoiceFor, mapPricing } from './billing.js';
 import { emitRealtime } from './realtime.js';
 
 export const billingRouter = Router();
@@ -57,8 +57,7 @@ billingRouter.post('/admin/invoices/:sessionId/confirm', asyncRoute(async (req,r
     if (!session.checked_out_at) throw new HttpError(409,'Session must be completed before payment');
     const prior = await db.query('SELECT * FROM payments WHERE session_id=$1 FOR UPDATE',[sessionId]);
     if (prior.rows[0]?.status === 'paid') throw new HttpError(409,'Invoice already paid');
-    const rate = await pricing(db);
-    const amount = calculateFee(session.checked_in_at,session.checked_out_at,rate).amount;
+    const amount = amountToConfirm(session, prior.rows[0], await pricing(db));
     if (req.body?.amount !== undefined && req.body.amount !== amount) throw new HttpError(409,'Invoice amount changed; refresh before confirming');
     const { rows: paid } = await db.query(`INSERT INTO payments(session_id,status,amount,method,paid_at,confirmed_by)
       VALUES ($1,'paid',$2,$3,now(),$4)

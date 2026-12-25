@@ -10,6 +10,13 @@ export function calculateFee(checkedInAt, checkedOutAt, pricing, now = new Date(
   return { amount, totalMinutes, billedHours, breakdown: billedHours === 1 ? '1 giờ đầu' : `1 giờ đầu + ${billedHours - 1} giờ tiếp` };
 }
 
+// A customer who has reported a transfer paid the amount shown at that time, so a later
+// price change must not alter it. Otherwise the fee follows the current price list.
+export function amountToConfirm(session, payment, pricing) {
+  if (payment?.status === 'pending_confirm') return payment.amount;
+  return calculateFee(session.checked_in_at, session.checked_out_at, pricing).amount;
+}
+
 export function invoiceFor(session, pricing, payment, now = new Date()) {
   const calc = calculateFee(session.checked_in_at, session.checked_out_at, pricing, now);
   const completed = Boolean(session.checked_out_at);

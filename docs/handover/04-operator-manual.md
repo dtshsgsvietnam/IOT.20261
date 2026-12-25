@@ -11,12 +11,12 @@
 1. **Trước khi vào bãi:** Quan sát màn hình LCD ngoài cổng (hoặc đăng nhập trang Web bãi đỗ trên điện thoại) để xem số chỗ còn nhận (`Free`). Nếu bãi báo **Hết chỗ (`Full`)**, vui lòng chờ xe khác ra.
 2. **Đưa xe vào cổng vào:** Đỗ xe sát vị trí cảm biến cổng vào, chạm thẻ RFID lên đầu đọc thẻ.
    - Thẻ hợp lệ & còn chỗ → Thanh chắn barie tự động mở → Cho xe đi qua hẳn cổng → Thanh chắn tự động đóng lại sau 1,5 giây.
-   - Đỗ xe vào bất kỳ ô trống nào (màu xanh trên bản đồ).
+   - Đỗ xe vào bất kỳ ô trống nào (màu xanh lá trên bản đồ).
 3. **Lấy xe ra khỏi bãi:** Đưa xe ra sát cổng ra, chạm lại thẻ RFID lên đầu đọc → Thanh chắn cổng ra mở → Cho xe đi qua → Hệ thống tự động kết thúc phiên gửi xe và tính phí.
 
 ### 1.2. Sử dụng trang Web Khách hàng
 Truy cập địa chỉ Web của bãi xe và đăng nhập bằng tài khoản được cấp:
-- **Trạng thái bãi đỗ:** Xem số chỗ còn trống, sơ đồ 3 ô đỗ và trạng thái nổi bật **Xe của bạn đang trong bãi / ngoài bãi** kèm thời gian đã gửi.
+- **Trạng thái bãi đỗ:** Xem số chỗ còn trống, sơ đồ bãi 12 ô (chỉ A1, A2, A3 có cảm biến thật, 9 ô còn lại là minh họa) và trạng thái nổi bật **Xe của bạn đang trong bãi / ngoài bãi** kèm thời gian đã gửi.
 - **Lịch sử ra/vào:** Tra cứu thời điểm vào, thời điểm ra và thời lượng của mọi lượt gửi trước đây.
 - **Thanh toán:** Xem danh sách hóa đơn các lượt đã ra, tổng số tiền cần đóng, quét **mã QR chuyển khoản** và bấm nút **Báo đã chuyển khoản** để nhân viên xác nhận.
 - **Thẻ & Tài khoản:** Kiểm tra mã thẻ RFID của mình, tình trạng khóa/mở và **đổi mật khẩu** đăng nhập định kỳ.
@@ -33,8 +33,8 @@ Truy cập địa chỉ Web của bãi xe và đăng nhập bằng tài khoản 
 
 ### 2.1. Theo dõi bãi đỗ & Điều khiển barie từ xa (*Trạng thái bãi đỗ*)
 - **Đọc màu sơ đồ ô đỗ:**
-  - **Màu Xanh (`Trống`):** Ô không có xe.
-  - **Màu Đỏ (`Có xe`):** Ô đang có xe đỗ.
+  - **Màu Xanh lá (`Trống`):** Ô không có xe.
+  - **Màu Xanh dương (`Có xe`):** Ô đang có xe đỗ.
   - **Màu Xám (`Không xác định`):** Thiết bị cảm biến đang mất kết nối — **nhân viên phải ra kiểm tra thực địa**, không dựa vào số liệu hiển thị cho tới khi thiết bị kết nối lại (`ONLINE`).
 - **Mở / Đóng barie từ xa:** Dùng cụm nút **Mở cổng vào / Đóng cổng vào / Mở cổng ra / Đóng cổng ra** trong trường hợp khẩn cấp hoặc hỗ trợ khách quên thẻ.
   - *Lưu ý an toàn:* Hệ thống sẽ **tự động từ chối lệnh Đóng** nếu cảm biến phát hiện đang có xe bên dưới thanh chắn để tránh làm hư hại phương tiện.
@@ -44,7 +44,7 @@ Truy cập địa chỉ Web của bãi xe và đăng nhập bằng tài khoản 
 
 ### 2.2. Quản lý Phiên gửi xe & Khách hàng
 - **Lịch sử ra/vào:** Tìm kiếm lượt gửi theo mã thẻ UID hoặc lọc theo khoảng ngày (`Từ ngày` – `Đến ngày`).
-- **Khách hàng:** Bấm **Thêm khách hàng** để tạo tài khoản mới kèm mã thẻ RFID; bấm **Sửa** để cập nhật họ tên/SĐT; bấm **Khóa thẻ** khi khách báo mất thẻ *(lưu ý báo bộ phận kỹ thuật cập nhật danh sách thẻ ở bộ điều khiển cổng)*.
+- **Khách hàng:** Bấm **Thêm khách hàng** để tạo tài khoản mới kèm mã thẻ RFID; bấm **Sửa** để cập nhật họ tên/SĐT; bấm **Khóa thẻ** khi khách báo mất thẻ *(danh sách thẻ mới được gửi ngay xuống ESP32 qua MQTT, cổng vào từ chối thẻ bị khóa; xe đang trong bãi vẫn quẹt ra được)*.
 
 ![Giao diện Admin — Lịch sử ra/vào và bộ lọc](../testing/evidence/fr7-sessions.png)
 

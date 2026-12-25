@@ -10,21 +10,22 @@
 Chạy lệnh sau trên máy chủ trong suốt đợt vận hành thử (đã tắt chế độ Sleep trên Windows):
 
 ```powershell
-mosquitto_sub -h 127.0.0.1 -t "parking/#" -F "%I %t %p" | Tee-Object -FilePath docs\testing\mqtt-trial.log
+mosquitto_sub -h 127.0.0.1 -t "parking/#" -F "%U %r %t %p" | Tee-Object -FilePath docs\testing\mqtt-trial.log
 ```
 
-*(File thô `mqtt-trial.log` sinh ra lúc chạy lệnh ghi log có thể rất nặng nên không commit lên Git; chỉ lưu tổng hợp và ảnh chụp dòng log cuối cùng tại đây.)*
+*(File thô `mqtt-trial.log` sinh ra lúc chạy lệnh ghi log có thể rất nặng nên không commit lên Git; chỉ lưu tổng hợp và phần trích tại đây.)*
 
 ---
 
 ## 2. Nhật ký vận hành theo ngày
 
-| Ngày | Thời điểm bắt đầu – kết thúc | Số bản tin kỳ vọng *(heartbeat 30s + sự kiện)* | Số bản tin nhận được tại Server | Mất kết nối *(thời điểm & thời lượng)* | Thao tác can thiệp thủ công | Hiện tượng bất thường quan sát được |
+| Đoạn | Bắt đầu – kết thúc | Bản tin định kỳ phải có *(30s/bản tin)* | Nhận được | Mất kết nối | Can thiệp thủ công | Hiện tượng quan sát được |
 |---|---|---|---|---|---|---|
-| Ngày 1 *(DD/MM/2026)* | `HH:MM` – `HH:MM` | `...` | `...` | `0 lần` | `0 lần` | Không có |
-| Ngày 2 *(DD/MM/2026)* | `HH:MM` – `HH:MM` | `...` | `...` | `...` | `...` | `...` |
-| ... | ... | ... | ... | ... | ... | ... |
-| **Tổng cộng** | **`... giờ`** | **`...`** | **`...`** | **`... lần`** | **`... lần`** | — |
+| 1 | 23:40 (24/12) – 02:40 (25/12/2026) | 360 | 356 | 3 lần: 00:42, 00:50, 01:26 | 0 lần | ESP32 khởi động lúc 23:31:47, trước khi ghi log |
+| 2 | 02:40 – 07:01 (25/12/2026) | 522 | 443 | 58 lần, đều từ 05:08 trở đi, dày nhất 06:10–06:50 | 1 lần lúc 02:40: chuyển ESP32 từ USB laptop sang nguồn khác | Hơn một nửa số lần ngắt, broker ghi `exceeded timeout`; ESP32 không khởi động lại, laptop không rớt Wi-Fi. Chưa rõ nguyên nhân |
+| **Tổng** | **7 giờ 21 phút** | **882** | **799** | **61 lần, khoảng 23 phút, lâu nhất 193 s** | **1 lần** | — |
+
+*(Không tính các bản tin `lot/summary` gửi thêm khi xe qua cổng và khi nối lại mạng. Trước 05:08 nhận 650/654 = 99,4%; từ 05:08 nhận 149/228 = 65,4%.)*
 
 ---
 
@@ -32,17 +33,12 @@ mosquitto_sub -h 127.0.0.1 -t "parking/#" -F "%I %t %p" | Tee-Object -FilePath d
 
 | STT | Chỉ tiêu độ tin cậy | Công thức / Cách xác định | Kết quả đo được | Mục tiêu |
 |---|---|---|---|---|
-| 1 | **Tỷ lệ bản tin đến đích (%)** | `(Tổng số bản tin Server ghi nhận / Tổng số bản tin thiết bị đã phát theo uptime) × 100%` | **`... %`** | `> 99%` |
-| 2 | **Thời gian hoạt động liên tục dài nhất không cần can thiệp** | Đọc giá trị `uptime` cực đại trong bản tin `parking/lot/summary` cuối cùng | **`... giờ ... phút`** (`uptime = ...s`) | `≥ 24 giờ` |
-| 3 | **Số lần can thiệp thủ công** | Số lần phải nhấn nút reset, rút cắm lại nguồn hoặc khởi động lại dịch vụ bằng tay | **`... lần`** | `0 lần` |
+| 1 | **Tỷ lệ bản tin đến đích (%)** | `(Số bản tin định kỳ broker nhận / Số bản tin định kỳ phải có theo uptime) × 100%` | **90,6%** (799/882) – chưa đạt | `> 99%` |
+| 2 | **Thời gian hoạt động liên tục dài nhất không cần can thiệp** | Đọc giá trị `uptime` cực đại trong bản tin `parking/lot/summary` cuối cùng | **4 giờ 21 phút** (`uptime = 15661s`) – chưa đạt | `≥ 24 giờ` |
+| 3 | **Số lần can thiệp thủ công** | Số lần phải nhấn nút reset, rút cắm lại nguồn hoặc khởi động lại dịch vụ bằng tay | **1 lần** (đổi nguồn) – chưa đạt | `0 lần` |
 
 ---
 
 ## 4. Bằng chứng đối chiếu
 
-- Ảnh chụp dòng log cuối cùng chứa `uptime` cực đại: `docs/testing/evidence/nfr7-uptime.png`
-- Trích 5 dòng đầu & 5 dòng cuối của `mqtt-trial.log`:
-
-```text
-# (Dán 5 dòng đầu và 5 dòng cuối log tại đây sau khi kết thúc đợt chạy thử)
-```
+- Trích log, danh sách các lần mất kết nối và cách tính: [evidence/nfr7-trial.txt](evidence/nfr7-trial.txt)

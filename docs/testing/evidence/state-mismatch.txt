@@ -1,0 +1,6 @@
+State mismatch at the exit gate, real ESP32, 24/12/2026 (Vietnam time). Read from the running database.
+
+card_scans:    23:03:05  3A AB 26 35  gate=out  granted  reason=state_mismatch
+gate_passages: 23:03:05  3A AB 26 35  gate=out  outcome=unmatched_exit
+
+The card was stored as "outside" while a car stood at the exit gate: the gate still opened and the server got the warning.

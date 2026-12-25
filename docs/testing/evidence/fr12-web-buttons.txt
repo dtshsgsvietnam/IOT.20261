@@ -1,0 +1,12 @@
+01:59:43.943 resident: Mã hóa đơn HD-0003 Chốt phí Mã thẻ (UID) 3A AB 26 35 Giờ vào 22:12:08 24/12/2026 Giờ ra 22:29:19 24/12/2026 Thời gian gửi 17 phút (18 phút) Diễn giải 1 giờ đầu Thành tiền 5.000 ₫
+01:59:43.948 admin row: HD-0003 Đã ra bãi Khách hàng mẫu 3A AB 26 35 Vào: 22:12:08 24/12/2026 Ra: 22:29:19 24/12/2026 17 phút 1 giờ đầu 5.000 ₫ Chưa thu Xác nhận thu
+01:59:45.452 CLICK resident: Toi da chuyen khoan
+01:59:45.571 admin sees pending, no reload: HD-0003 Đã ra bãi Khách hàng mẫu 3A AB 26 35 Vào: 22:12:08 24/12/2026 Ra: 22:29:19 24/12/2026 17 phút 1 giờ đầu 5.000 ₫ Chờ xác nhận CK Xác nhận thu
+01:59:45.658 CLICK admin: Xac nhan thu
+01:59:45.767 admin sees paid: HD-0003 Đã ra bãi Khách hàng mẫu 3A AB 26 35 Vào: 22:12:08 24/12/2026 Ra: 22:29:19 24/12/2026 17 phút 1 giờ đầu 5.000 ₫ Đã thu 01:59:45 25/12/2026 Chuyển khoản QR
+01:59:45.771 resident sees paid, no reload: HD-0003 3A AB 26 35 Vào: 22:12:08 24/12/2026 Ra: 22:29:19 24/12/2026 17 phút 5.000 ₫ 01:59:45 25/12/2026 Đã thanh toán
+ session_id | status | amount |     method      |         requested_at          |            paid_at            
+------------+--------+--------+-----------------+-------------------------------+-------------------------------
+          3 | paid   |   5000 | Chuyển khoản QR | 2026-12-24 18:59:45.480883+00 | 2026-12-24 18:59:45.688991+00
+(1 row)
+

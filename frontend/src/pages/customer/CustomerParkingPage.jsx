@@ -148,7 +148,7 @@ export default function CustomerParkingPage() {
           </div>
           <div className="kpi-tile-body">
             <strong className="kpi-tile-value">
-              {displayStats ? displayStats.total : 12}
+              {displayStats ? displayStats.total : '—'}
             </strong>
             <span className="kpi-tile-label">Tổng chỗ đỗ</span>
           </div>
