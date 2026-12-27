@@ -1,0 +1,45 @@
+<mxfile host="app.diagrams.net" agent="SmartParking-SoICT" version="24.7.0">
+  <diagram id="gate-fsm" name="Gate FSM and FreeRTOS">
+    <mxGraphModel dx="1480" dy="960" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1480" pageHeight="960">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="c0" value="Core 0 — networkTask&#xa;onMqttMessage() &amp; mqtt.loop()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d97706;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="180" width="260" height="180" as="geometry"/>
+        </mxCell>
+        <mxCell id="q_cmd" value="barrierCommandQueue (len=8)&#xa;cardListQueue (len=1)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="370" y="190" width="210" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="q_out" value="mqttQueue (len=16)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="370" y="290" width="210" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="s1" value="1. GATE_CLOSED&#xa;Servo = 180° (closed)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#1d4ed8;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="650" y="200" width="230" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="s2" value="2. GATE_OPENING&#xa;180° → 90° (600 ms)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0284c7;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="200" width="230" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="s3" value="3. GATE_OPEN&#xa;Servo = 90° (open)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#059669;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="430" width="230" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="s4" value="4. GATE_WAIT_CLOSE&#xa;Đệm trễ 1500 ms" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d97706;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="650" y="430" width="230" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="s5" value="5. GATE_CLOSING&#xa;90° → 180° (600 ms)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#dc2626;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="650" y="660" width="230" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;endArrow=classic;html=1;strokeWidth=2;" edge="1" parent="1" source="c0" target="q_cmd"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;endArrow=classic;html=1;strokeWidth=2;" edge="1" parent="1" source="q_cmd" target="s1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;endArrow=classic;html=1;strokeWidth=2;" edge="1" parent="1" source="s1" target="q_out"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;endArrow=classic;html=1;strokeWidth=2;" edge="1" parent="1" source="q_out" target="c0"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="t12" value="wantOpen &amp;&amp; servoFree()" style="edgeStyle=orthogonalEdgeStyle;endArrow=classic;html=1;strokeWidth=2;strokeColor=#1d4ed8;" edge="1" parent="1" source="s1" target="s2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="t23" value="elapsed &gt;= 600ms" style="edgeStyle=orthogonalEdgeStyle;endArrow=classic;html=1;strokeWidth=2;strokeColor=#0284c7;" edge="1" parent="1" source="s2" target="s3"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="t34" value="(carPassed &amp;&amp; !sensor) || timeout 10s" style="edgeStyle=orthogonalEdgeStyle;endArrow=classic;html=1;strokeWidth=2;strokeColor=#059669;" edge="1" parent="1" source="s3" target="s4"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="t43" value="sensor.stable == true" style="edgeStyle=orthogonalEdgeStyle;endArrow=classic;dashed=1;html=1;strokeWidth=2;strokeColor=#d97706;" edge="1" parent="1" source="s4" target="s3"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="t45" value="!sensor &amp;&amp; elapsed &gt;= 1500ms &amp;&amp; servoFree()" style="edgeStyle=orthogonalEdgeStyle;endArrow=classic;html=1;strokeWidth=2;strokeColor=#475569;" edge="1" parent="1" source="s4" target="s5"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="t51" value="!sensor &amp;&amp; elapsed &gt;= 600ms" style="edgeStyle=orthogonalEdgeStyle;endArrow=classic;html=1;strokeWidth=2;strokeColor=#334155;" edge="1" parent="1" source="s5" target="s1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="t52" value="ĐẢO CHIỀU KHẨN CẤP: sensor.stable == true (Gặp vật cản IR)" style="edgeStyle=orthogonalEdgeStyle;endArrow=classic;html=1;strokeWidth=3;strokeColor=#dc2626;" edge="1" parent="1" source="s5" target="s2"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1390" y="705"/><mxPoint x="1390" y="245"/></Array></mxGeometry></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

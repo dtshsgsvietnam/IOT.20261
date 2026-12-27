@@ -1,0 +1,61 @@
+<mxfile host="app.diagrams.net" agent="SmartParking-SoICT" version="24.7.0">
+  <diagram id="arch-4layers" name="4-Layer Architecture">
+    <mxGraphModel dx="1440" dy="1060" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1440" pageHeight="1060">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="l4" value="LỚP 4 — TẦNG ỨNG DỤNG (React 18 + Vite / Nginx :5173)" style="swimlane;horizontal=0;startSize=180;fillColor=#dae8fc;strokeColor=#2563eb;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="60" width="1340" height="150" as="geometry"/>
+        </mxCell>
+        <mxCell id="l4_admin" value="Web Admin (5 phân hệ: Bãi đỗ &amp; Barie, Phiên gửi, Khách &amp; Thẻ RFID, Thanh toán QR, Phần cứng)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2563eb;" vertex="1" parent="l4">
+          <mxGeometry x="210" y="25" width="530" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="l4_cust" value="Web Khách hàng (4 phân hệ: Bãi đỗ &amp; Xe của tôi, Lịch sử, Tính phí &amp; QR, Thẻ &amp; Tài khoản)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2563eb;" vertex="1" parent="l4">
+          <mxGeometry x="770" y="25" width="540" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="l3" value="LỚP 3 — MÁY CHỦ &amp; LƯU TRỮ (Docker Compose)" style="swimlane;horizontal=0;startSize=180;fillColor=#d5e8d4;strokeColor=#16a34a;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="290" width="1340" height="170" as="geometry"/>
+        </mxCell>
+        <mxCell id="l3_mosq" value="Eclipse Mosquitto 2.x&#xa;MQTT Broker (TCP :1883, Retained, LWT ~22s)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#16a34a;" vertex="1" parent="l3">
+          <mxGeometry x="210" y="25" width="320" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="l3_node" value="Backend Node.js 20 + Express 5&#xa;25 REST API + WebSocket /ws + mqtt.js + pg (:3000)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#16a34a;" vertex="1" parent="l3">
+          <mxGeometry x="600" y="25" width="350" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="l3_pg" value="PostgreSQL 16 (smart_parking :5432)&#xa;14 Bảng Quan hệ + 2 Bảng Singleton" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#16a34a;" vertex="1" parent="l3">
+          <mxGeometry x="1020" y="25" width="290" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="l2" value="LỚP 2 — GATEWAY &amp; XỬ LÝ BIÊN (ESP32 DevKit V1)" style="swimlane;horizontal=0;startSize=180;fillColor=#ffe6cc;strokeColor=#d97706;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="540" width="1340" height="170" as="geometry"/>
+        </mxCell>
+        <mxCell id="l2_c0" value="Core 0 — networkTask (FreeRTOS)&#xa;Wi-Fi STA + PubSubClient (SocketTimeout 2s)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d97706;" vertex="1" parent="l2">
+          <mxGeometry x="210" y="25" width="420" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="l2_c1" value="Core 1 — loop() (5ms) &amp; Flash NVS&#xa;Debounce IR, Xác thực RFID, FSM Barie 5 trạng thái" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d97706;" vertex="1" parent="l2">
+          <mxGeometry x="760" y="25" width="550" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="l1" value="LỚP 1 — THIẾT BỊ HIỆN TRƯỜNG" style="swimlane;horizontal=0;startSize=180;fillColor=#f5f5f5;strokeColor=#475569;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="790" width="1340" height="150" as="geometry"/>
+        </mxCell>
+        <mxCell id="l1_ir" value="5× Cảm biến IR LM393&#xa;(GPIO 32, 33, 34, 35, 27)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#475569;" vertex="1" parent="l1">
+          <mxGeometry x="210" y="25" width="250" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="l1_rfid" value="1× Đầu đọc RFID RC522&#xa;(SPI 3.3V: GPIO 5,18,23,19,4)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#475569;" vertex="1" parent="l1">
+          <mxGeometry x="490" y="25" width="260" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="l1_srv" value="2× Động cơ Servo SG90&#xa;(PWM 50Hz: GPIO 25, 26)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#475569;" vertex="1" parent="l1">
+          <mxGeometry x="780" y="25" width="250" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="l1_lcd" value="1× Màn hình LCD 1602 I2C&#xa;(0x27: SDA 21, SCL 22)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#475569;" vertex="1" parent="l1">
+          <mxGeometry x="1060" y="25" width="250" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_rest" value="HTTP REST JSON (:3000, Bearer RBAC) + WebSocket (/ws?token=...)" style="edgeStyle=orthogonalEdgeStyle;startArrow=classic;endArrow=classic;html=1;strokeWidth=2;strokeColor=#2563eb;" edge="1" parent="1" source="l4" target="l3"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_mqtt_internal" value="MQTT :1883" style="edgeStyle=orthogonalEdgeStyle;startArrow=classic;endArrow=classic;html=1;strokeWidth=2;strokeColor=#0f766e;" edge="1" parent="l3" source="l3_mosq" target="l3_node"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_sql" value="SQL/TCP :5432" style="edgeStyle=orthogonalEdgeStyle;startArrow=classic;endArrow=classic;html=1;strokeWidth=2;strokeColor=#1d4ed8;" edge="1" parent="l3" source="l3_node" target="l3_pg"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_wifi_mqtt" value="Wi-Fi 2.4GHz • MQTT 3.1.1 Hai chiều (:1883, Retained + LWT + Commands + Card Sync)" style="edgeStyle=orthogonalEdgeStyle;startArrow=classic;endArrow=classic;html=1;strokeWidth=2;strokeColor=#0f766e;" edge="1" parent="1" source="l3" target="l2"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_ipc" value="barrierCommandQueue / cardListQueue / mqttQueue" style="edgeStyle=orthogonalEdgeStyle;startArrow=classic;endArrow=classic;html=1;strokeWidth=2;strokeColor=#b45309;" edge="1" parent="l2" source="l2_c0" target="l2_c1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_hw" value="GPIO Digital • SPI 3.3V • PWM 50Hz • I2C 100kHz" style="edgeStyle=orthogonalEdgeStyle;startArrow=classic;endArrow=classic;html=1;strokeWidth=2;strokeColor=#334155;" edge="1" parent="1" source="l2" target="l1"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
